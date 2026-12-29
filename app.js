@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 6, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 7, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -41,7 +41,7 @@ const CADEAUX = ['🦄','🐬','🦋','🐙','🦊','🐧','🌈','🚀','🐢',
 const CLIPS = [ ...Object.keys(LETTRES).map(l => ['son:' + l, 'Le son ' + l.toUpperCase(), { a:'« aaa »', i:'« iii »', o:'« ooo »', m:'« mmmm », pas « ème »', s:'« ssss », pas « esse »', l:'« llll », pas « elle »' }[l]]), ['bravo1','Bravo 1','par exemple « Bravo ! »'], ['bravo2','Bravo 2','par exemple « Super, ma chérie ! »'], ['presque','Encouragement','par exemple « Presque ! Écoute encore. »'] ];
 
 // ---------- Mémoire du téléphone ----------
-const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0 });
+const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0, tel:0 });
 let D = vide(); try { D = Object.assign(vide(), JSON.parse(localStorage.getItem(CLE) || '{}')); } catch(_){}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch(_){} };
 const clips = {}; let base = null;
@@ -66,8 +66,11 @@ let voix = null, VOIX = [];
 const notesVoix = v => (GADGET.test(v.name + v.voiceURI) ? -20 : 0) + (FEMME.test(v.name) ? 8 : 0) + (/premium/i.test(v.name + v.voiceURI) ? 5 : /enhanced|améliorée|natural/i.test(v.name + v.voiceURI) ? 4 : 0) + (/fr.FR/i.test(v.lang) ? 2 : 0);
 const choisitVoix = () => { try { VOIX = speechSynthesis.getVoices().filter(x => /^fr/i.test(x.lang)).sort((a, b) => notesVoix(b) - notesVoix(a)); voix = VOIX.find(x => x.voiceURI === D.voix) || VOIX[0] || null; } catch(_){} };
 choisitVoix(); try { speechSynthesis.onvoiceschanged = choisitVoix; } catch(_){}
+// Voix douce : phrases enregistrées à l'avance (voix-douce.bin, fabriqué par jeux-de-poche-outils/phrases.py). Jamais le prénom : il n'est que dans le téléphone.
+const DOUCE = {}, sansNom = t => D.prenom ? t.split(' ' + D.prenom).join('') : t;
+async function chargeDouce(){ for (let e = 0; e < 3; e++) { try { const rep = await fetch('voix-douce.bin?v=1'); if (!rep.ok) throw 0; const b = await rep.arrayBuffer(), n = new DataView(b).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const t in x) DOUCE[t] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + x[t][0], x[t][1])], { type:'audio/mp4' })); return; } catch(_) { await new Promise(r => setTimeout(r, 2000)); } } }
 let phrase = null;                               // gardée en variable : sinon iOS peut l'oublier et ne jamais signaler la fin
-function synthese(txt, lent = .9){ return new Promise(r => { if (window.__vite) return r(); let f = 0; const fin = () => { if (!f) { f = 1; clearTimeout(m); r(); } }, m = setTimeout(fin, 1800 + txt.length * 120); try { phrase = new SpeechSynthesisUtterance(txt); phrase.lang = 'fr-FR'; if (voix) phrase.voice = voix; phrase.rate = lent; phrase.onend = phrase.onerror = fin; speechSynthesis.speak(phrase); } catch(_) { fin(); } }); }
+function synthese(txt, lent = .9, tel = D.tel){ if (!tel && !window.__vite && DOUCE[sansNom(txt)]) return joue(DOUCE[sansNom(txt)]); return new Promise(r => { if (window.__vite) return r(); let f = 0; const fin = () => { if (!f) { f = 1; clearTimeout(m); r(); } }, m = setTimeout(fin, 1800 + txt.length * 120); try { phrase = new SpeechSynthesisUtterance(txt); phrase.lang = 'fr-FR'; if (voix) phrase.voice = voix; phrase.rate = lent; phrase.onend = phrase.onerror = fin; speechSynthesis.speak(phrase); } catch(_) { fin(); } }); }
 const dis = async (txt, cle, lent) => { const n = tour; if (cle && clips[cle]) await joue(clips[cle].url); else await synthese(txt, lent); return n === tour; };   // faux si l'écran a changé
 const son = l => dis(LETTRES[l][0], 'son:' + l, .7);
 function silence(){ tour++; try { speechSynthesis.cancel(); } catch(_){} try { lecteur.pause(); } catch(_){} if (finSon) finSon(); coupeMicro(); return tour; }
@@ -279,7 +282,7 @@ function parents(){
   <h3>Votre voix</h3><p>${manque ? `Il manque ${manque} son${manque > 1 ? 's' : ''} sur 6. Enregistrez-les avant l'île des lettres : la voix du téléphone prononce mal les sons seuls.` : 'Les 6 sons sont enregistrés.'} Dites le <b>son</b>, pas le nom de la lettre.</p>
   ${CLIPS.filter(c => D.mesBravos || c[0].startsWith('son:')).map(([k, n, a]) => `<div class="ligne"><b>${n}<br><small style="font-weight:normal">${a}</small></b><button data-rec="${k}">🎤</button>${clips[k] ? `<button class="clair" data-lit="${k}">▶️</button><button class="clair" data-sup="${k}">✕</button>` : ''}</div>`).join('')}
   <h3>Encouragements</h3><p>« Bravo ! », « Presque ! »… : qui les dit ?</p><p><button ${D.mesBravos ? 'class="clair"' : ''} data-bravo="0">${D.mesBravos ? '' : '✅ '}La voix choisie</button> <button ${D.mesBravos ? '' : 'class="clair"'} data-bravo="1">${D.mesBravos ? '✅ ' : ''}Ma voix</button></p>
-  <h3>Voix qui parle</h3><p>${VOIX.length ? 'Touchez ▶️ pour écouter, et le nom pour choisir.' : 'Aucune voix française trouvée sur cet appareil.'}</p>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Pour une voix plus naturelle : Réglages, Accessibilité, contenu énoncé, Voix, Français. Téléchargez Audrey ou Aurélie en version améliorée ou premium, puis fermez et rouvrez l'appli. L'iPhone ne propose pas toujours ces voix aux applis web.</small></p>
+  <h3>Voix qui parle</h3><p>Touchez ▶️ pour écouter, et le nom pour choisir.</p><div class="ligne"><b id="douce">${D.tel ? '⚪ ' : '✅ '}Douce <small>(conseillée)</small></b><button class="clair" id="essdouce">▶️</button></div>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${D.tel && voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Les autres sont les voix de votre téléphone, plus robotiques. La voix douce ne dit pas le prénom.</small></p>
   <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
   <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}<p><small>Au micro, c'est elle qui dit si c'était pareil : restez à côté d'elle les premières fois.</small></p>
   <p>Temps de jeu : ${min.length ? min.map(([d, s]) => `${d.slice(8)}/${d.slice(5, 7)} : ${Math.max(1, Math.round(s / 60))} min`).join(' · ') : 'rien pour l\'instant'}</p>
@@ -288,10 +291,12 @@ function parents(){
   <h3>Tout recommencer</h3><button class="rouge" id="raz">Effacer la progression</button><p><small>Version ${VERSION}</small></p></div>`;
   $('#x').onclick = () => menu(); $('#essai').onclick = essai; $('#p').oninput = e => { D.prenom = e.target.value.trim(); sauver(); };
   $$('[data-rec]').forEach(b => b.onclick = async () => { if (enreg && enreg.state === 'recording') { coupeMicro(); return; } const n = silence(), y = $('.parents').scrollTop; b.textContent = '…'; enregistre.demarre = () => { b.textContent = '⏹'; b.classList.add('rouge'); }; const v = await enregistre(5000); enregistre.demarre = null; if (n !== tour) return; if (!v) { alert('Micro indisponible (' + enregistre.erreur + ').'); return parents(); } const ok = await gardeClip(b.dataset.rec, v); if (!ok) alert('La voix n\'a pas pu être gardée dans le téléphone.'); parents(); $('.parents').scrollTop = y; if (clips[b.dataset.rec]) joue(clips[b.dataset.rec].url); });
-  const essaie = v => { silence(); const av = voix; voix = v; synthese(`Bonjour ${D.prenom} ! Tape une fois pour chaque syllabe.`); voix = av; };
+  const essaie = v => { silence(); const av = voix; voix = v; synthese(`Bonjour ${D.prenom} ! Tape une fois pour chaque syllabe.`, .9, 1); voix = av; };
   $$('[data-bravo]').forEach(b => b.onclick = () => { D.mesBravos = +b.dataset.bravo; sauver(); parents(); $('[data-bravo]').scrollIntoView({ block:'center' }); if (!D.mesBravos || clips.bravo1 || clips.bravo2) bravo(); });
+  const essaieDouce = () => { silence(); synthese('Bonjour ! Tape une fois pour chaque syllabe.', .9, 0); }; $('#essdouce').onclick = essaieDouce;
+  $('#douce').onclick = () => { const y = $('.parents').scrollTop; D.tel = 0; sauver(); parents(); $('.parents').scrollTop = y; essaieDouce(); };
   $$('[data-dem]').forEach(b => b.onclick = () => essaie(VOIX[+b.dataset.dem]));
-  $$('[data-voix]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; voix = VOIX[+b.dataset.voix]; D.voix = voix.voiceURI; sauver(); parents(); $('.parents').scrollTop = y; essaie(voix); });
+  $$('[data-voix]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; voix = VOIX[+b.dataset.voix]; D.voix = voix.voiceURI; D.tel = 1; sauver(); parents(); $('.parents').scrollTop = y; essaie(voix); });
   $$('[data-lit]').forEach(b => b.onclick = () => { silence(); joue(clips[b.dataset.lit].url); });
   $$('[data-sup]').forEach(b => b.onclick = async () => { const y = $('.parents').scrollTop; await gardeClip(b.dataset.sup, null); parents(); $('.parents').scrollTop = y; });
   $('#raz').onclick = () => { if (confirm('Effacer toute la progression ? Vos voix sont gardées.')) { D = Object.assign(vide(), { prenom:D.prenom, essai:D.essai }); sauver(); parents(); } };
@@ -312,4 +317,4 @@ function essai(){
 }
 addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(_){}
-depart(); chargeClips();
+depart(); chargeClips(); chargeDouce();
