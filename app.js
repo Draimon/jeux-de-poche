@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 7, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 8, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -35,13 +35,16 @@ const ILES = [
     { e:'MA', sy:['ma','mi','mo'], n:['ma','mi','mo'] }, { e:'SA', sy:['sa','si','so','ma','mi','mo'], n:['sa','si','so'] }, { e:'LA', sy:['la','li','lo','sa','si','so','ma','mi','mo'], n:['la','li','lo'] }, { e:'🏆', sy:['la','li','lo','sa','si','so','ma','mi','mo'], n:[] } ] }
 ];
 // ce que la voix du téléphone doit lire pour bien prononcer
-const SYLL = { ma:'ma', mi:'mi', mo:'mot', sa:'ça', si:'si', so:'seau', la:'la', li:'lit', lo:'lot' };
+const SYLL = { ma:'ma', mi:'mi', mo:'mot', sa:'ça', si:'si', so:'seau', la:'la', li:'lit', lo:'lot', do:'deau' };
+const ditSyl = x => SYLL[x] || x;
+// mots à lire : syllabes, puis l'image qui apparaît quand elle a trouvé
+const LUS = { ami:[['a','mi'],'🧑‍🤝‍🧑'], lama:[['la','ma'],'🦙'], mimi:[['mi','mi'],'😺'], solo:[['so','lo'],'🎤'], sali:[['sa','li'],'🧼'], papa:[['pa','pa'],'👨'], moto:[['mo','to'],'🏍️'], loto:[['lo','to'],'🎱'], tutu:[['tu','tu'],'🩰'], domino:[['do','mi','no'],'🎲'], lavabo:[['la','va','bo'],'🚰'], animal:[['a','ni','mal'],'🐾'] };
 const NOMS = { a:'a', b:'bé', c:'cé', d:'dé', e:'e', f:'effe', g:'gé', h:'ache', i:'i', j:'ji', k:'ka', l:'elle', m:'aime', n:'haine', o:'o', p:'pé', q:'ku', r:'erre', s:'esse', t:'té', u:'u', v:'vé', w:'double vé', x:'ixe', y:'i grec', z:'zède' };
 const CADEAUX = ['🦄','🐬','🦋','🐙','🦊','🐧','🌈','🚀','🐢','🦜','🍭','👑','🐳','🦁','🎠','🐨','🐞'];
 const CLIPS = [ ...Object.keys(LETTRES).map(l => ['son:' + l, 'Le son ' + l.toUpperCase(), { a:'« aaa »', i:'« iii »', o:'« ooo »', m:'« mmmm », pas « ème »', s:'« ssss », pas « esse »', l:'« llll », pas « elle »' }[l]]), ['bravo1','Bravo 1','par exemple « Bravo ! »'], ['bravo2','Bravo 2','par exemple « Super, ma chérie ! »'], ['presque','Encouragement','par exemple « Presque ! Écoute encore. »'] ];
 
 // ---------- Mémoire du téléphone ----------
-const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0, tel:0 });
+const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0, tel:0, marche:0, suite:[], ouies:[] });
 let D = vide(); try { D = Object.assign(vide(), JSON.parse(localStorage.getItem(CLE) || '{}')); } catch(_){}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch(_){} };
 const clips = {}; let base = null;
@@ -68,7 +71,7 @@ const choisitVoix = () => { try { VOIX = speechSynthesis.getVoices().filter(x =>
 choisitVoix(); try { speechSynthesis.onvoiceschanged = choisitVoix; } catch(_){}
 // Voix douce : phrases enregistrées à l'avance (voix-douce.bin, fabriqué par jeux-de-poche-outils/phrases.py). Jamais le prénom : il n'est que dans le téléphone.
 const DOUCE = {}, sansNom = t => D.prenom ? t.split(' ' + D.prenom).join('') : t;
-async function chargeDouce(){ for (let e = 0; e < 3; e++) { try { const rep = await fetch('voix-douce.bin?v=1'); if (!rep.ok) throw 0; const b = await rep.arrayBuffer(), n = new DataView(b).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const t in x) DOUCE[t] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + x[t][0], x[t][1])], { type:'audio/mp4' })); return; } catch(_) { await new Promise(r => setTimeout(r, 2000)); } } }
+async function chargeDouce(){ for (let e = 0; e < 3; e++) { try { const rep = await fetch('voix-douce.bin?v=2'); if (!rep.ok) throw 0; const b = await rep.arrayBuffer(), n = new DataView(b).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const t in x) DOUCE[t] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + x[t][0], x[t][1])], { type:'audio/mp4' })); return; } catch(_) { await new Promise(r => setTimeout(r, 2000)); } } }
 let phrase = null;                               // gardée en variable : sinon iOS peut l'oublier et ne jamais signaler la fin
 function synthese(txt, lent = .9, tel = D.tel){ if (!tel && !window.__vite && DOUCE[sansNom(txt)]) return joue(DOUCE[sansNom(txt)]); return new Promise(r => { if (window.__vite) return r(); let f = 0; const fin = () => { if (!f) { f = 1; clearTimeout(m); r(); } }, m = setTimeout(fin, 1800 + txt.length * 120); try { phrase = new SpeechSynthesisUtterance(txt); phrase.lang = 'fr-FR'; if (voix) phrase.voice = voix; phrase.rate = lent; phrase.onend = phrase.onerror = fin; speechSynthesis.speak(phrase); } catch(_) { fin(); } }); }
 const dis = async (txt, cle, lent) => { const n = tour; if (cle && clips[cle]) await joue(clips[cle].url); else await synthese(txt, lent); return n === tour; };   // faux si l'écran a changé
@@ -94,7 +97,11 @@ async function enregistre(ms){   // rend { data, type } ou null ; le micro est t
   } catch(e) { enregistre.erreur = e.name || 'erreur'; coupeMicro(); return null; }
 }
 
-async function aParle(v){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const b = await ac.decodeAudioData(v.data.slice(0)), d = b.getChannelData(0), p = Math.floor(b.sampleRate / 50); let m = 0; for (let i = 0; i + p < d.length; i += p) { let e = 0; for (let j = 0; j < p; j++) e += d[i + j] * d[i + j]; m = Math.max(m, Math.sqrt(e / p)); } return m > .012; } catch(_) { return true; } }   // dans le doute, on la croit
+const SEUIL = .05;   // question fermée : on accepte dès que c'est plausible, mieux vaut un bravo de trop qu'un refus à tort
+async function comprend(v, attendu, m){ let b; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); b = await ac.decodeAudioData(v.data.slice(0)); } catch(_) { return { voix:true, bien:true }; }
+  const d = b.getChannelData(0), p = Math.floor(b.sampleRate / 50); let fort = 0; for (let i = 0; i + p < d.length; i += p) { let e = 0; for (let j = 0; j < p; j++) e += d[i + j] * d[i + j]; fort = Math.max(fort, Math.sqrt(e / p)); } if (fort < .012) return { voix:false };
+  const debutMic = Math.floor(b.sampleRate * .12), o = Oreille.entend(d.subarray(debutMic), b.sampleRate, attendu, m === 0 ? 'l' : m === 3 ? 'w' : 's'); if (!o) return { voix:true, bien:true };   // sans le petit bruit d'ouverture du micro ; oreille pas chargée : on la croit
+  D.ouies.push([attendu, o.mieux === '0' ? '?' : o.mieux, Math.round(o.p * 100), Math.round(fort * 1000)]); D.ouies = D.ouies.slice(-60); sauver(); return { voix:true, bien:o.p >= SEUIL }; }
 function clignote(){ const m = $('.micro'); if (!m) return; m.classList.add('appel'); const n = tour; setTimeout(async () => { if (n === tour && $('.appel')) dis('Appuie sur le gros bouton rouge qui clignote, et parle !', '', .85); }, 9000); }
 const ouvreMicro = court => court ? 'Appuie sur le micro, et dis-la !' : 'Pour répondre, tu vas parler dans le micro. Appuie une fois sur le gros bouton rouge qui clignote. Quand il devient vert, dis-la bien fort !';
 function sansMicro(){ silence(); enLecon = false; app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Parler</div></div><div class="scene">${MASCOTTE}<div class="titre" style="flex:none;text-align:center">🎤 Le micro est bloqué.<br><br>Parents : fermez puis rouvrez l'appli, et acceptez le micro.</div></div>`; $('#x').onclick = () => menu(); }
@@ -157,7 +164,17 @@ function album(){ silence(); const n = Object.keys(D.faits).length; app.innerHTM
 
 // ---------- Parler : elle voit une lettre et la dit. Les lettres de son prénom d'abord, puis de nouvelles petit à petit ----------
 function lettresAParler(){ const p = D.prenom.normalize('NFD').toLowerCase().replace(/[^a-z]/g, ''), sues = Object.keys(D.items).filter(k => k.startsWith('dit:') && D.items[k].b >= 2).length; return [...new Set([...p, ...'aiomsl', ...[...'eturnpdbvfjcgkhqzwxy'].slice(0, 2 + sues)])]; }
-function parler(){ silence(); micMort = false; enLecon = true; debut = Date.now(); const l = lettresAParler(), q = [], deja = []; for (let k = 0; k < 6; k++) { const x = pioche(l, c => 'dit:' + c, deja); deja.push(x); q.push({ t:'dit', x }); } L = { i:0, j:0, def:{ libre:1 }, q, k:0 }; suite(); }
+const MARCHES = ['Lettres', 'Syllabes à répéter', 'Syllabes à lire', 'Mots à lire'], CLEM = ['dit:', 'rep:', 'dit:', 'mot:'], MONTE = ['', 'Tu connais bien tes lettres ! On passe aux syllabes.', 'Tu répètes très bien ! Maintenant, on va lire des syllabes.', 'Tu sais lire des syllabes ! On essaie des mots ?'];
+const solides = p => Object.keys(D.items).filter(k => k.startsWith(p) && D.items[k].b >= 2).length;
+function choixMarche(m){   // ce qu'on peut demander sur cette marche : de plus en plus de choses à mesure que c'est su
+  if (m === 0) return lettresAParler(); if (m === 3) return Object.keys(LUS).slice(0, 5 + solides('mot:') * 2);
+  const sus = Object.keys(D.items).filter(k => /^(rep|dit):..$/.test(k) && D.items[k].b >= 2).length; return ['ma','mi','mo','sa','si','so','la','li','lo','pa','pi','po','ta','ti','to'].slice(0, 9 + Math.max(0, sus - 3));
+}
+function parler(){ silence(); micMort = false; enLecon = true; debut = Date.now(); const q = [], deja = [];
+  for (let k = 0; k < 6; k++) { const m = D.marche && (k === 1 || k === 4) ? (k === 1 ? D.marche - 1 : 0) : D.marche, x = pioche(choixMarche(m), c => CLEM[m] + c, deja); deja.push(x); q.push({ t:'dit', x, m }); }   // deux questions de révision par partie
+  L = { i:0, j:0, def:{ libre:1 }, q, k:0, vus:[] }; suite(); }
+// elle monte avec 8 bonnes réponses sur les 10 dernières et 5 choses vraiment sues ; elle redescend, sans qu'on le lui dise, si presque rien ne passe
+function avance(m, bien){ if (!L.def.libre || m !== D.marche) return; D.suite.push(bien ? 1 : 0); D.suite = D.suite.slice(-10); const b = D.suite.reduce((a, x) => a + x, 0); if (b >= 8 && D.marche < 3 && choixMarche(m).filter(x => (D.items[CLEM[m] + x] || { b:0 }).b >= 2).length >= 5) { D.marche++; D.suite = []; L.monte = MONTE[D.marche]; } else if (D.suite.length >= 8 && b <= 2 && D.marche) { D.marche--; D.suite = []; } sauver(); }
 
 // ---------- Leçon ----------
 let L = null, gagne = false;                      // gagne : pendant le « Bravo », seul le bouton maison répond
@@ -237,17 +254,31 @@ const JEUX = {
     const lance = async () => { if (occupe) return; silence(); if (!await dis('À toi de chanter ! Écoute')) return; if (!await son(q.x)) return; if (await dis('Appuie sur le gros bouton rouge qui clignote. Quand il est vert, chante !', '', .85)) clignote(); }; $('#re').onclick = lance;
     $('.micro').onclick = async () => { if (occupe) return; occupe = true; const n = silence(), v = await enregistre(2600); if (n !== tour) return; $('.micro') && $('.micro').classList.remove('rec'); if (!v) { micMort = true; L.k++; return suite(); }   // micro refusé : on passe, sans rien dire à l'enfant
       const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); await joue(u); if (n !== tour) return URL.revokeObjectURL(u); $('.mascotte').classList.add('saute'); await joue(u, 1.45); URL.revokeObjectURL(u); if (n === tour) reussi(q, '', true); }; lance(); },
-  dit(q){ // elle voit, elle dit, elle se réécoute, puis l'appli donne la réponse ; c'est elle qui compare (la reconnaissance vocale se trompe trop à cet âge)
-    const syl = q.x.length > 1; if (micMort || !(navigator.mediaDevices && window.MediaRecorder)) { if (L.def.libre) return sansMicro(); L.k++; return suite(); }
-    cadre(`<div class="carte lettre" style="width:min(70vw,36vh);height:min(70vw,36vh);font-size:min(${syl ? 34 : 52}vw,${syl ? 18 : 27}vh)">${q.x.toUpperCase()}</div>${MASCOTTE}<div class="choix" id="act"><button class="micro">🎤</button></div>`); let premier = true, occupe = false;
-    const reponse = async () => syl ? await dis('C\'est la syllabe') && await dis(SYLL[q.x], '', .75) : await dis(`C'est la lettre ${NOMS[q.x]} !`) && (!'msl'.includes(q.x) || (await dis('Elle chante') && await son(q.x)));
-    const lance = async redemande => { if (occupe) return; silence(); const court = L.k >= 2 && !redemande; if (await dis(syl ? 'Quelle est cette syllabe ?' : 'Quelle est cette lettre ?', '', .85) && await dis(ouvreMicro(court), '', .85)) clignote(); };
-    const ecoute = async () => { if (occupe) return; occupe = true; const n = silence(); $('#act').innerHTML = '<button class="micro">🎤</button>'; const v = await enregistre(2800); if (n !== tour) return; const m = $('.micro'); if (m) { m.classList.remove('rec'); m.textContent = '👂'; }
+  dit(q){ // elle voit, elle dit, l'oreille vérifie. Jamais « c'est faux » : au pire on redonne la réponse et on continue
+    const m = q.m === undefined ? 2 : q.m, mot = m === 3, cle = CLEM[m] + q.x, su = (D.items[cle] || { b:0 }).b, morceaux = mot ? LUS[q.x][0] : [q.x];
+    if (micMort || !(navigator.mediaDevices && window.MediaRecorder)) { if (L.def.libre) return sansMicro(); L.k++; return suite(); }
+    const n = morceaux.join('').length, t = n === 1 ? [52, 27] : n === 2 ? [34, 18] : [Math.min(24, 104 / n), 18];
+    cadre(`<div class="carte lettre" style="width:${mot ? '90vw' : 'min(70vw,36vh)'};max-width:520px;height:min(70vw,${mot ? 26 : 36}vh);font-size:min(${t[0]}vw,${t[1]}vh)">${morceaux.map(x => `<span class="bout">${x.toUpperCase()}</span>`).join('')}</div>${MASCOTTE}<div class="choix" id="act"><button class="micro">🎤</button></div>`);
+    let essais = 0, occupe = false; const bouts = $$('.bout');
+    const lettre = async () => await dis(`C'est la lettre ${NOMS[q.x]} !`) && (!'msl'.includes(q.x) || (await dis('Elle chante') && await son(q.x)));
+    const allume = async parle => { for (let i = 0; i < bouts.length; i++) { bouts[i].classList.add('vif'); const ok = parle ? await dis(ditSyl(morceaux[i]), '', .7) : (await attends(650), tour === n0); if (!ok) return false; await attends(180); bouts[i].classList.remove('vif'); if (tour !== n0) return false; } return true; };
+    const reponse = async () => mot ? await allume(true) && await dis('Le mot, c\'est') && await dis(q.x, '', .8) : m === 0 ? lettre() : await dis('C\'est la syllabe') && await dis(ditSyl(q.x), '', .75);
+    let n0 = tour;
+    const lance = async redemande => { if (occupe) return; n0 = silence(); bouts.forEach(b => b.classList.remove('vif')); const court = !redemande && L.vus && L.vus.filter(x => x === m).length > 1, tout = !redemande && L.vus && L.vus.length > 1;
+      if (m === 0) { if (!await dis('Quelle est cette lettre ?', '', .85) || !await dis(ouvreMicro(tout), '', .85)) return; }
+      else if (m === 1) { if (!await dis('Écoute, et répète après moi !', '', .85) || !await dis(ditSyl(q.x), '', .7)) return; if (!court && !await dis('Appuie sur le micro, et répète !', '', .85)) return; }
+      else if (m === 2) { if (!await dis(L.def.libre ? 'À toi de lire cette syllabe !' : 'Quelle est cette syllabe ?', '', .85) || !await dis(ouvreMicro(tout), '', .85)) return; }
+      else { if (!court && !await dis('On va lire un mot. Regarde les syllabes qui s\'allument.', '', .85)) return; if (!await allume(su < 2 || redemande)) return; if (!await dis('Maintenant, dis le mot entier !', '', .85) || (!court && !await dis('Appuie sur le micro, et dis le mot !', '', .85))) return; }   // mot déjà réussi : les syllabes s'allument sans la voix
+      clignote(); };
+    if (L.vus && !q.vu) { q.vu = 1; L.vus.push(m); }
+    const fini = async bien => { avance(m, bien); if (bien) { if (mot) setTimeout(() => { const i = $('.mascotte'); if (i) i.outerHTML = `<div class="trouve">${LUS[q.x][1]}</div>`; }, 0); return reussi(q, cle, essais === 1, m === 1 ? null : async () => { n0 = tour; await reponse(); }); }
+      note(cle, false); if (!q.bis) L.q.push({ ...q, bis:1 }); n0 = silence(); if (!await dis('Ce n\'est pas grave ! Écoute bien.', '', .85) || !await reponse()) return; await attends(500); if (tour !== n0) return; L.k++; suite(); };
+    const ecoute = async () => { if (occupe) return; occupe = true; const k = silence(); bouts.forEach(b => b.classList.remove('vif')); const v = await enregistre(mot ? 3400 : 2800); if (k !== tour) return; const mi = $('.micro'); if (mi) { mi.classList.remove('rec'); mi.textContent = '👂'; }
       if (!v) { micMort = true; if (L.def.libre) return sansMicro(); L.k++; return suite(); }
-      if (!await aParle(v)) { if (n !== tour) return; occupe = false; pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; } if (n !== tour) return;
-      const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); $('.mascotte').classList.add('saute'); await joue(u); URL.revokeObjectURL(u); if (n !== tour) return; await attends(250); if (n !== tour) return; if (!await reponse()) return;
-      occupe = false; $('#act').innerHTML = '<button class="carte" id="oui" style="background:#a8efb6">👍</button><button class="carte" id="non">🔁</button>'; $('#oui').onclick = () => reussi(q, 'dit:' + q.x, premier); $('#non').onclick = () => { premier = false; ecoute(); };
-      dis('Tu as dit pareil ? Appuie sur le pouce. Sinon, appuie sur les flèches pour recommencer !', '', .85); };
+      const o = await comprend(v, q.x, m); if (k !== tour) return; occupe = false;
+      if (!o.voix) { pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; }
+      essais++; if (o.bien) return fini(true); if (essais > 1) return fini(false);
+      pret(); if (await dis('Je n\'ai pas bien entendu. Appuie encore sur le micro !', '', .85)) clignote(); };
     const pret = () => { $('#act').innerHTML = '<button class="micro">🎤</button>'; $('.micro').onclick = ecoute; }; pret(); $('#re').onclick = () => lance(true); lance(); },
   fusion(q){ // pousser la première lettre contre la deuxième
     const [a, b] = q.x; cadre(`<div class="piste"><div class="carte lettre tuile" id="ta">${a.toUpperCase()}</div><div class="carte lettre tuile" id="tb">${b.toUpperCase()}</div></div><div style="font-size:60px" id="main">👉</div>${MASCOTTE}`); const A = $('#ta'), B = $('#tb'); let x0 = null, dx = 0, fini = false; const max = () => B.offsetLeft - A.offsetLeft - A.offsetWidth;
@@ -270,7 +301,7 @@ const JEUX = {
 };
 async function fete(){
   compteTemps(); enLecon = false; const libre = L.def.libre, cle = cleLecon(L.i, L.j), neuf = !libre && !D.faits[cle]; if (!libre) D.faits[cle] = (D.faits[cle] || 0) + 1; sauver(); const c = CADEAUX[(Object.keys(D.faits).length - 1) % CADEAUX.length], n = silence();
-  app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
+  app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(libre && L.monte ? L.monte : neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
 }
 
 // ---------- Espace parents ----------
@@ -284,7 +315,9 @@ function parents(){
   <h3>Encouragements</h3><p>« Bravo ! », « Presque ! »… : qui les dit ?</p><p><button ${D.mesBravos ? 'class="clair"' : ''} data-bravo="0">${D.mesBravos ? '' : '✅ '}La voix choisie</button> <button ${D.mesBravos ? '' : 'class="clair"'} data-bravo="1">${D.mesBravos ? '✅ ' : ''}Ma voix</button></p>
   <h3>Voix qui parle</h3><p>Touchez ▶️ pour écouter, et le nom pour choisir.</p><div class="ligne"><b id="douce">${D.tel ? '⚪ ' : '✅ '}Douce <small>(conseillée)</small></b><button class="clair" id="essdouce">▶️</button></div>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${D.tel && voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Les autres sont les voix de votre téléphone, plus robotiques. La voix douce ne dit pas le prénom.</small></p>
   <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
-  <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}<p><small>Au micro, c'est elle qui dit si c'était pareil : restez à côté d'elle les premières fois.</small></p>
+  <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}${jauge('Syllabes répétées', cles('rep:'))}${jauge('Mots lus', cles('mot:'))}
+  <h3>Parler : son niveau</h3><p>L'appli monte toute seule quand elle réussit. Vous pouvez aussi choisir.</p><p class="niveaux">${MARCHES.map((n, i) => `<button ${i === D.marche ? '' : 'class="clair"'} data-marche="${i}">${i === D.marche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
+  <h3>Ce que l'appli a entendu</h3>${D.ouies.length ? `<p>${D.ouies.slice(-12).reverse().map(([a, b, p]) => `${a.toUpperCase()} : ${p >= SEUIL * 100 ? '✅' : '❔'} ${p} %${a === b ? '' : `, ressemble à ${b.toUpperCase()}`}`).join('<br>')}</p><p><button class="clair" id="ouies">Copier pour Claude</button></p>` : '<p>Rien pour l\'instant.</p>'}<p><small>Sa voix est analysée dans le téléphone, puis oubliée. Si l'appli accepte trop facilement ou refuse trop souvent, copiez cette liste pour Claude.</small></p>
   <p>Temps de jeu : ${min.length ? min.map(([d, s]) => `${d.slice(8)}/${d.slice(5, 7)} : ${Math.max(1, Math.round(s / 60))} min`).join(' · ') : 'rien pour l\'instant'}</p>
   <h3>Prénom</h3><input type="text" id="p" maxlength="20" autocomplete="off" value="${echappe(D.prenom)}">
   <h3>Bloquer l'iPhone sur le jeu</h3><p>Réglages, Accessibilité, Accès guidé. Ensuite, trois appuis sur le bouton latéral dans le jeu.</p>
@@ -295,6 +328,8 @@ function parents(){
   $$('[data-bravo]').forEach(b => b.onclick = () => { D.mesBravos = +b.dataset.bravo; sauver(); parents(); $('[data-bravo]').scrollIntoView({ block:'center' }); if (!D.mesBravos || clips.bravo1 || clips.bravo2) bravo(); });
   const essaieDouce = () => { silence(); synthese('Bonjour ! Tape une fois pour chaque syllabe.', .9, 0); }; $('#essdouce').onclick = essaieDouce;
   $('#douce').onclick = () => { const y = $('.parents').scrollTop; D.tel = 0; sauver(); parents(); $('.parents').scrollTop = y; essaieDouce(); };
+  $$('[data-marche]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; D.marche = +b.dataset.marche; D.suite = []; sauver(); parents(); $('.parents').scrollTop = y; });
+  if ($('#ouies')) $('#ouies').onclick = async e => { const t = `v${VERSION} attendu/ressemble/confiance/volume : ` + D.ouies.map(x => x.join('/')).join(' '); try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copié ✓'; } catch(_) { prompt('Copiez ce texte :', t); } };
   $$('[data-dem]').forEach(b => b.onclick = () => essaie(VOIX[+b.dataset.dem]));
   $$('[data-voix]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; voix = VOIX[+b.dataset.voix]; D.voix = voix.voiceURI; D.tel = 1; sauver(); parents(); $('.parents').scrollTop = y; essaie(voix); });
   $$('[data-lit]').forEach(b => b.onclick = () => { silence(); joue(clips[b.dataset.lit].url); });
@@ -317,4 +352,4 @@ function essai(){
 }
 addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(_){}
-depart(); chargeClips(); chargeDouce();
+depart(); chargeClips(); chargeDouce(); Oreille.charge();
