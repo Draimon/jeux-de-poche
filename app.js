@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 5, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 6, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -41,7 +41,7 @@ const CADEAUX = ['🦄','🐬','🦋','🐙','🦊','🐧','🌈','🚀','🐢',
 const CLIPS = [ ...Object.keys(LETTRES).map(l => ['son:' + l, 'Le son ' + l.toUpperCase(), { a:'« aaa »', i:'« iii »', o:'« ooo »', m:'« mmmm », pas « ème »', s:'« ssss », pas « esse »', l:'« llll », pas « elle »' }[l]]), ['bravo1','Bravo 1','par exemple « Bravo ! »'], ['bravo2','Bravo 2','par exemple « Super, ma chérie ! »'], ['presque','Encouragement','par exemple « Presque ! Écoute encore. »'] ];
 
 // ---------- Mémoire du téléphone ----------
-const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0 });
+const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0 });
 let D = vide(); try { D = Object.assign(vide(), JSON.parse(localStorage.getItem(CLE) || '{}')); } catch(_){}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch(_){} };
 const clips = {}; let base = null;
@@ -71,7 +71,11 @@ function synthese(txt, lent = .9){ return new Promise(r => { if (window.__vite) 
 const dis = async (txt, cle, lent) => { const n = tour; if (cle && clips[cle]) await joue(clips[cle].url); else await synthese(txt, lent); return n === tour; };   // faux si l'écran a changé
 const son = l => dis(LETTRES[l][0], 'son:' + l, .7);
 function silence(){ tour++; try { speechSynthesis.cancel(); } catch(_){} try { lecteur.pause(); } catch(_){} if (finSon) finSon(); coupeMicro(); return tour; }
-const bravo = () => { const k = ['bravo1', 'bravo2'].filter(x => clips[x]); return dis(hasard(['Bravo !', 'Super !', 'Génial !', 'Oui !']), k.length ? hasard(k) : ''); };
+const BRAVOS = ['Bravo !', 'Super !', 'Génial !', 'Oui, c\'est ça !', 'Magnifique !', 'Youpi !', 'Quel talent !', 'Waouh !', 'Bien joué !', 'Tu y arrives très bien !'], ENCORE = ['Presque ! Écoute encore.', 'Pas tout à fait. Écoute bien !', 'Oh, presque ! On réessaie ?', 'Tu y es presque. Écoute !'];
+let dernier = '';
+const varie = l => dernier = hasard(l.filter(x => x !== dernier));                      // jamais deux fois la même phrase de suite
+const bravo = () => { const k = D.mesBravos ? ['bravo1', 'bravo2'].filter(x => clips[x]) : []; if (k.length) return dis('', hasard(k)); const t = varie(BRAVOS); return dis(D.prenom && Math.random() < .25 ? 'Bravo ' + D.prenom + ' !' : t, '', 1); };
+const presque = () => dis(varie(ENCORE), D.mesBravos ? 'presque' : '');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { compteTemps(); coupeMicro(); try { speechSynthesis.cancel(); lecteur.pause(); } catch(_){} if (finSon) finSon(); } else { debut = Date.now(); if ($('#maj')) miseAJour(); } });
 
 // ---------- Micro : enregistrer puis réécouter, jamais noter ----------
@@ -81,13 +85,15 @@ async function enregistre(ms){   // rend { data, type } ou null ; le micro est t
   try { flux = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:true, autoGainControl:true } }); } catch(e) { enregistre.erreur = e.name || 'erreur'; return null; }
   try {
     const type = ['audio/mp4', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '', bouts = []; enreg = new MediaRecorder(flux, type ? { mimeType:type } : {});
-    const fini = new Promise(r => { enreg.onstop = r; enreg.onerror = r; }); enreg.ondataavailable = e => e.data.size && bouts.push(e.data); enreg.start(); $('.micro') && $('.micro').classList.add('rec'); enregistre.demarre && enregistre.demarre();
+    const fini = new Promise(r => { enreg.onstop = r; enreg.onerror = r; }); enreg.ondataavailable = e => e.data.size && bouts.push(e.data); enreg.start(); if ($('.micro')) { $('.micro').classList.remove('appel'); $('.micro').classList.add('rec'); } enregistre.demarre && enregistre.demarre();
     const m = setTimeout(coupeMicro, ms); await fini; clearTimeout(m); coupeMicro(); await attends(250);
     const b = new Blob(bouts, { type:enreg.mimeType || type }); return b.size ? { data:await b.arrayBuffer(), type:b.type } : null;
   } catch(e) { enregistre.erreur = e.name || 'erreur'; coupeMicro(); return null; }
 }
 
 async function aParle(v){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const b = await ac.decodeAudioData(v.data.slice(0)), d = b.getChannelData(0), p = Math.floor(b.sampleRate / 50); let m = 0; for (let i = 0; i + p < d.length; i += p) { let e = 0; for (let j = 0; j < p; j++) e += d[i + j] * d[i + j]; m = Math.max(m, Math.sqrt(e / p)); } return m > .012; } catch(_) { return true; } }   // dans le doute, on la croit
+function clignote(){ const m = $('.micro'); if (!m) return; m.classList.add('appel'); const n = tour; setTimeout(async () => { if (n === tour && $('.appel')) dis('Appuie sur le gros bouton rouge qui clignote, et parle !', '', .85); }, 9000); }
+const ouvreMicro = court => court ? 'Appuie sur le micro, et dis-la !' : 'Pour répondre, tu vas parler dans le micro. Appuie une fois sur le gros bouton rouge qui clignote. Quand il devient vert, dis-la bien fort !';
 function sansMicro(){ silence(); enLecon = false; app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Parler</div></div><div class="scene">${MASCOTTE}<div class="titre" style="flex:none;text-align:center">🎤 Le micro est bloqué.<br><br>Parents : fermez puis rouvrez l'appli, et acceptez le micro.</div></div>`; $('#x').onclick = () => menu(); }
 
 // ---------- Progression : ce qui est raté revient plus souvent, ce qui est su revient de temps en temps ----------
@@ -186,7 +192,7 @@ function choisir(q, cle, options, bonne, dessine, consigne, relit, apres){   // 
   $('#re').onclick = lance; const im = $('.image'); if (im) im.onclick = lance;
   $$('[data-k]').forEach(b => b.onclick = async () => { const o = options[+b.dataset.k]; $$('.dit').forEach(e => e.classList.remove('dit')); $$('[data-k]').forEach(e => e.disabled = true);
     if (o === bonne) { b.classList.add('bon'); return reussi(q, cle, premier, apres); }
-    premier = false; silence(); b.classList.add('non'); bip(260, .18); if (!await dis('Presque ! Écoute encore.', 'presque')) return; $$('[data-k]').forEach(e => e.disabled = false); lance(); });
+    premier = false; silence(); b.classList.add('non'); bip(260, .18); if (!await presque()) return; $$('[data-k]').forEach(e => e.disabled = false); lance(); });
   lance();
 }
 const image = m => `<button class="carte image">${MOTS[m][0]}</button>`;
@@ -204,7 +210,7 @@ const JEUX = {
     $('#re').onclick = () => lance(true); $('.image').onclick = () => { if (!pret) return; silence(); clearTimeout(m); c = 0; pts.innerHTML = ''; dis(q.x, '', .8); };
     $('.tambour').onclick = () => { if (!pret) return; if (!c) silence(); c++; bip(160 + c * 25, .16); if (c <= 6) pts.insertAdjacentHTML('beforeend', '<i></i>'); clearTimeout(m); const n = tour; m = setTimeout(async () => { if (n !== tour) return; pret = false;
         if (c === w.length) return reussi(q, 'syl:' + q.x, premier, async () => { if (await montre() && await dis(q.x)) await dis('Il y a ' + nb(w.length) + ' !'); });
-        premier = false; if (!await dis('Presque ! Écoute.', 'presque')) return; if (!await montre()) return; if (!await dis('Il y a ' + nb(w.length) + '. À toi, tape ' + ['', 'une', 'deux', 'trois'][w.length] + ' fois !', '', .85)) return; c = 0; pret = true; pts.innerHTML = ''; }, window.__vite ? 5 : 1500); };
+        premier = false; if (!await presque()) return; if (!await montre()) return; if (!await dis('Il y a ' + nb(w.length) + '. À toi, tape ' + ['', 'une', 'deux', 'trois'][w.length] + ' fois !', '', .85)) return; c = 0; pret = true; pts.innerHTML = ''; }, window.__vite ? 5 : 1500); };
     lance(); },
   rime(q){ const fam = melange(Object.keys(MOTS).filter(m => MOTS[m][2] === q.x)), [a, b] = fam, autres = melange(Object.keys(MOTS).filter(m => MOTS[m][2] && MOTS[m][2] !== q.x)).slice(0, q.niv - 1);
     choisir(q, 'rime:' + q.x, melange([b, ...autres]), b, m => MOTS[m][0], { html:image(a), dit:() => dis(`${a}. Qu'est-ce qui finit pareil que ${a} ?`) }, m => dis(m), () => dis(`${a}, ${b} !`)); },
@@ -225,21 +231,21 @@ const JEUX = {
     const lance = async () => { silence(); if (await dis('Suis la flèche avec ton doigt pour écrire')) son(q.x); }; $('#re').onclick = lance; lance(); },
   echo(q){ if (micMort || !(navigator.mediaDevices && window.MediaRecorder)) { L.k++; return suite(); }
     cadre(`<div class="carte lettre" style="width:min(50vw,26vh);height:min(50vw,26vh);font-size:min(38vw,20vh)">${q.x.toUpperCase()}</div>${MASCOTTE}<button class="micro">🎤</button>`); let occupe = false;
-    const lance = async () => { if (occupe) return; silence(); if (!await dis('À toi de chanter ! Écoute')) return; if (!await son(q.x)) return; await dis('Touche le micro, et chante !'); }; $('#re').onclick = lance;
+    const lance = async () => { if (occupe) return; silence(); if (!await dis('À toi de chanter ! Écoute')) return; if (!await son(q.x)) return; if (await dis('Appuie sur le gros bouton rouge qui clignote. Quand il est vert, chante !', '', .85)) clignote(); }; $('#re').onclick = lance;
     $('.micro').onclick = async () => { if (occupe) return; occupe = true; const n = silence(), v = await enregistre(2600); if (n !== tour) return; $('.micro') && $('.micro').classList.remove('rec'); if (!v) { micMort = true; L.k++; return suite(); }   // micro refusé : on passe, sans rien dire à l'enfant
       const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); await joue(u); if (n !== tour) return URL.revokeObjectURL(u); $('.mascotte').classList.add('saute'); await joue(u, 1.45); URL.revokeObjectURL(u); if (n === tour) reussi(q, '', true); }; lance(); },
   dit(q){ // elle voit, elle dit, elle se réécoute, puis l'appli donne la réponse ; c'est elle qui compare (la reconnaissance vocale se trompe trop à cet âge)
     const syl = q.x.length > 1; if (micMort || !(navigator.mediaDevices && window.MediaRecorder)) { if (L.def.libre) return sansMicro(); L.k++; return suite(); }
     cadre(`<div class="carte lettre" style="width:min(70vw,36vh);height:min(70vw,36vh);font-size:min(${syl ? 34 : 52}vw,${syl ? 18 : 27}vh)">${q.x.toUpperCase()}</div>${MASCOTTE}<div class="choix" id="act"><button class="micro">🎤</button></div>`); let premier = true, occupe = false;
     const reponse = async () => syl ? await dis('C\'est la syllabe') && await dis(SYLL[q.x], '', .75) : await dis(`C'est la lettre ${NOMS[q.x]} !`) && (!'msl'.includes(q.x) || (await dis('Elle chante') && await son(q.x)));
-    const lance = async () => { if (occupe) return; silence(); await dis(syl ? 'Quelle est cette syllabe ? Touche le micro, et dis-la !' : 'Quelle est cette lettre ? Touche le micro et dis-la !'); };
+    const lance = async redemande => { if (occupe) return; silence(); const court = L.k >= 2 && !redemande; if (await dis(syl ? 'Quelle est cette syllabe ?' : 'Quelle est cette lettre ?', '', .85) && await dis(ouvreMicro(court), '', .85)) clignote(); };
     const ecoute = async () => { if (occupe) return; occupe = true; const n = silence(); $('#act').innerHTML = '<button class="micro">🎤</button>'; const v = await enregistre(2800); if (n !== tour) return; const m = $('.micro'); if (m) { m.classList.remove('rec'); m.textContent = '👂'; }
       if (!v) { micMort = true; if (L.def.libre) return sansMicro(); L.k++; return suite(); }
-      if (!await aParle(v)) { if (n !== tour) return; occupe = false; pret(); return dis('Je n\'ai pas entendu. Parle plus fort !'); } if (n !== tour) return;
+      if (!await aParle(v)) { if (n !== tour) return; occupe = false; pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; } if (n !== tour) return;
       const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); $('.mascotte').classList.add('saute'); await joue(u); URL.revokeObjectURL(u); if (n !== tour) return; await attends(250); if (n !== tour) return; if (!await reponse()) return;
       occupe = false; $('#act').innerHTML = '<button class="carte" id="oui" style="background:#a8efb6">👍</button><button class="carte" id="non">🔁</button>'; $('#oui').onclick = () => reussi(q, 'dit:' + q.x, premier); $('#non').onclick = () => { premier = false; ecoute(); };
-      dis('Tu as dit pareil ? Touche le pouce. Sinon, recommence !'); };
-    const pret = () => { $('#act').innerHTML = '<button class="micro">🎤</button>'; $('.micro').onclick = ecoute; }; pret(); $('#re').onclick = lance; lance(); },
+      dis('Tu as dit pareil ? Appuie sur le pouce. Sinon, appuie sur les flèches pour recommencer !', '', .85); };
+    const pret = () => { $('#act').innerHTML = '<button class="micro">🎤</button>'; $('.micro').onclick = ecoute; }; pret(); $('#re').onclick = () => lance(true); lance(); },
   fusion(q){ // pousser la première lettre contre la deuxième
     const [a, b] = q.x; cadre(`<div class="piste"><div class="carte lettre tuile" id="ta">${a.toUpperCase()}</div><div class="carte lettre tuile" id="tb">${b.toUpperCase()}</div></div><div style="font-size:60px" id="main">👉</div>${MASCOTTE}`); const A = $('#ta'), B = $('#tb'); let x0 = null, dx = 0, fini = false; const max = () => B.offsetLeft - A.offsetLeft - A.offsetWidth;
     const lance = async () => { silence(); if (!await dis('Avec ces deux lettres, on fabrique une syllabe. Pousse la première lettre contre l\'autre !', '', .85)) return; if (await son(a)) son(b); };
@@ -252,7 +258,7 @@ const JEUX = {
     const cons = [...new Set(L.def.sy.map(x => x[0]))], autres = [...new Set([...cons, 'a', 'i', 'o'])].filter(l => !q.x.includes(l)), l = melange([...q.x, ...melange(autres).slice(0, 2)]); let k = 0, premier = true;
     cadre(`<div class="choix"><div class="carte lettre case"></div><div class="carte lettre case"></div></div><div class="choix">${l.map(x => `<button class="carte lettre" data-l="${x}" style="font-size:min(20vw,11vh)">${x.toUpperCase()}</button>`).join('')}</div>`); const c = $$('.case');
     const lance = async () => { silence(); if (await dis('Touche les deux lettres qui fabriquent la syllabe', '', .85)) dis(SYLL[q.x], '', .7); }; $('#re').onclick = lance; c.forEach(e => e.onclick = lance);
-    $$('[data-l]').forEach(b => b.onclick = async () => { silence(); if (b.dataset.l === q.x[k]) { c[k].textContent = b.textContent; c[k].classList.add('bon'); b.style.visibility = 'hidden'; k++; bip(480 + k * 120, .15); if (k > 1) return reussi(q, 's:' + q.x, premier, () => dis(SYLL[q.x], '', .75)); son(b.dataset.l); } else { premier = false; bip(240, .15); b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 900); if (await son(b.dataset.l) && await dis('Presque ! Écoute')) dis(SYLL[q.x], '', .6); } }); lance(); },
+    $$('[data-l]').forEach(b => b.onclick = async () => { silence(); if (b.dataset.l === q.x[k]) { c[k].textContent = b.textContent; c[k].classList.add('bon'); b.style.visibility = 'hidden'; k++; bip(480 + k * 120, .15); if (k > 1) return reussi(q, 's:' + q.x, premier, () => dis(SYLL[q.x], '', .75)); son(b.dataset.l); } else { premier = false; bip(240, .15); b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 900); if (await son(b.dataset.l) && await presque()) dis(SYLL[q.x], '', .6); } }); lance(); },
   chasse(q){ // attraper toutes les lettres qui chantent pareil
     cadre('<div class="chasse"></div>'); const z = $('.chasse'), autres = [...L.def.s].filter(l => l !== q.x), l = melange([q.x, q.x, q.x, q.x, ...Array.from({ length:5 }, () => hasard(autres))]); let reste = 4, premier = true;
     l.forEach((x, k) => { const b = document.createElement('button'); b.textContent = x.toUpperCase(); b.style.left = `calc(${(k % 3) * 33.3 + 16.6}% - 43px + ${Math.random() * 16 - 8}px)`; b.style.top = `calc(${Math.floor(k / 3) * 32 + 16}% - 43px + ${Math.random() * 20 - 10}px)`; b.style.animationDelay = -Math.random() * 2 + 's'; b.dataset.l = x; z.appendChild(b);
@@ -271,7 +277,8 @@ function parents(){
   app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Parents</div></div><div class="parents">
   ${D.essai && D.essai !== 'à faire' ? '' : '<p><b>1.</b> Faites d\'abord l\'essai du téléphone.</p>'}<button id="essai">Essai du son et du micro</button>
   <h3>Votre voix</h3><p>${manque ? `Il manque ${manque} son${manque > 1 ? 's' : ''} sur 6. Enregistrez-les avant l'île des lettres : la voix du téléphone prononce mal les sons seuls.` : 'Les 6 sons sont enregistrés.'} Dites le <b>son</b>, pas le nom de la lettre.</p>
-  ${CLIPS.map(([k, n, a]) => `<div class="ligne"><b>${n}<br><small style="font-weight:normal">${a}</small></b><button data-rec="${k}">🎤</button>${clips[k] ? `<button class="clair" data-lit="${k}">▶️</button><button class="clair" data-sup="${k}">✕</button>` : ''}</div>`).join('')}
+  ${CLIPS.filter(c => D.mesBravos || c[0].startsWith('son:')).map(([k, n, a]) => `<div class="ligne"><b>${n}<br><small style="font-weight:normal">${a}</small></b><button data-rec="${k}">🎤</button>${clips[k] ? `<button class="clair" data-lit="${k}">▶️</button><button class="clair" data-sup="${k}">✕</button>` : ''}</div>`).join('')}
+  <h3>Encouragements</h3><p>« Bravo ! », « Presque ! »… : qui les dit ?</p><p><button ${D.mesBravos ? 'class="clair"' : ''} data-bravo="0">${D.mesBravos ? '' : '✅ '}La voix choisie</button> <button ${D.mesBravos ? '' : 'class="clair"'} data-bravo="1">${D.mesBravos ? '✅ ' : ''}Ma voix</button></p>
   <h3>Voix qui parle</h3><p>${VOIX.length ? 'Touchez ▶️ pour écouter, et le nom pour choisir.' : 'Aucune voix française trouvée sur cet appareil.'}</p>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Pour une voix plus naturelle : Réglages, Accessibilité, contenu énoncé, Voix, Français. Téléchargez Audrey ou Aurélie en version améliorée ou premium, puis fermez et rouvrez l'appli. L'iPhone ne propose pas toujours ces voix aux applis web.</small></p>
   <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
   <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}<p><small>Au micro, c'est elle qui dit si c'était pareil : restez à côté d'elle les premières fois.</small></p>
@@ -282,6 +289,7 @@ function parents(){
   $('#x').onclick = () => menu(); $('#essai').onclick = essai; $('#p').oninput = e => { D.prenom = e.target.value.trim(); sauver(); };
   $$('[data-rec]').forEach(b => b.onclick = async () => { if (enreg && enreg.state === 'recording') { coupeMicro(); return; } const n = silence(), y = $('.parents').scrollTop; b.textContent = '…'; enregistre.demarre = () => { b.textContent = '⏹'; b.classList.add('rouge'); }; const v = await enregistre(5000); enregistre.demarre = null; if (n !== tour) return; if (!v) { alert('Micro indisponible (' + enregistre.erreur + ').'); return parents(); } const ok = await gardeClip(b.dataset.rec, v); if (!ok) alert('La voix n\'a pas pu être gardée dans le téléphone.'); parents(); $('.parents').scrollTop = y; if (clips[b.dataset.rec]) joue(clips[b.dataset.rec].url); });
   const essaie = v => { silence(); const av = voix; voix = v; synthese(`Bonjour ${D.prenom} ! Tape une fois pour chaque syllabe.`); voix = av; };
+  $$('[data-bravo]').forEach(b => b.onclick = () => { D.mesBravos = +b.dataset.bravo; sauver(); parents(); $('[data-bravo]').scrollIntoView({ block:'center' }); if (!D.mesBravos || clips.bravo1 || clips.bravo2) bravo(); });
   $$('[data-dem]').forEach(b => b.onclick = () => essaie(VOIX[+b.dataset.dem]));
   $$('[data-voix]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; voix = VOIX[+b.dataset.voix]; D.voix = voix.voiceURI; sauver(); parents(); $('.parents').scrollTop = y; essaie(voix); });
   $$('[data-lit]').forEach(b => b.onclick = () => { silence(); joue(clips[b.dataset.lit].url); });

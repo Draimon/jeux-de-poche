@@ -33,7 +33,8 @@
   .points { height:44px; display:flex; gap:14px; align-items:center; } .points i { width:34px; height:34px; border-radius:50%; background:#ffd23f; border:4px solid #fff; animation:pop .25s; } .points i.ok { background:#5fd07a; transform:scale(1.25); }
   .tambour { width:min(56vw,28vh); height:min(56vw,28vh); border-radius:50%; background:#e4572e; border:12px solid #fff; font-size:min(28vw,14vh); padding:0; box-shadow:0 9px 0 rgba(0,0,0,.2); } .tambour { transition:transform .12s; } .tambour.tape { transform:scale(.86); border-color:#ffd23f; } .tambour:active { transform:scale(.93); }
   .gros { background:#5fd07a; color:#fff; border-radius:30px; padding:16px 34px; font-size:28px; font-weight:bold; box-shadow:0 6px 0 #3c9a55; } .gros:active { transform:translateY(4px); box-shadow:none; }
-  .micro { width:150px; height:150px; border-radius:50%; background:#e4572e; border:10px solid #fff; font-size:66px; padding:0; } .micro.rec { animation:rec .7s infinite alternate; }
+  .micro { width:150px; height:150px; border-radius:50%; background:#e4572e; border:10px solid #fff; font-size:66px; padding:0; } .micro.rec { background:#2fae5a; animation:rec .7s infinite alternate; }
+  .micro.appel { animation:appel .55s infinite alternate; } @keyframes appel { from { transform:scale(1); border-color:#fff; } to { transform:scale(1.13); border-color:#ffd23f; background:#ff7a4d; box-shadow:0 0 0 16px rgba(255,210,63,.45); } }
   @keyframes rec { to { transform:scale(1.14); box-shadow:0 0 0 18px rgba(255,255,255,.35); } }
   @keyframes pop { from { transform:scale(0); } } @keyframes saut { 50% { transform:translateY(-16px); } } @keyframes tombe { to { transform:translateY(115vh) rotate(500deg); } } @keyframes flotte { 50% { transform:translateY(-12px); } }
   .mascotte { width:min(30vw,15vh); flex:none; } .mascotte.saute { animation:saut .5s 3; }
@@ -54,6 +55,6 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
