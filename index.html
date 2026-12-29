@@ -43,7 +43,7 @@
   .pas { display:flex; margin:7px 0; } .pas button { width:78px; height:78px; border-radius:50%; background:#fff; font-size:36px; font-weight:bold; border:6px solid rgba(255,255,255,.6); padding:0; } .pas button.fait { border-color:#ffd23f; } .pas button.suite { animation:flotte 1.3s infinite; border-color:#e4572e; width:92px; height:92px; } .pas button.ferme { opacity:.4; }
   .jeu { flex-direction:column; gap:4px; } .jeu span { font-size:.72em; line-height:1.1; } .jeu b { font-size:23px; line-height:1; }
   #roue { background:rgba(255,255,255,.92); border-radius:28px; padding:15px 28px; font-size:20px; }
-  .bas { display:flex; flex-direction:column; align-items:center; gap:12px; } #maj { background:none; color:#fff; font-size:15px; padding:8px 14px; text-decoration:underline; }
+  #sans { background:none; color:#fff; text-decoration:underline; padding:8px 14px; } .bas { display:flex; flex-direction:column; align-items:center; gap:12px; } #maj { background:none; color:#fff; font-size:15px; padding:8px 14px; text-decoration:underline; }
   .piste { position:relative; display:flex; justify-content:space-between; width:100%; } .tuile { width:33vw; max-width:170px; height:33vw; max-height:170px; font-size:min(23vw,120px); transition:border-radius .2s, background .2s; } #ta { touch-action:none; z-index:2; } .colle { background:#a8efb6; } #main { animation:flotte 1s infinite; }
   .choix .case { border:5px dashed #ffd23f; background:rgba(255,255,255,.25); box-shadow:none; font-size:min(24vw,13vh); } .choix .case.bon { background:#a8efb6; transform:none; border-style:solid; }
   .bout { display:inline-block; padding:0 .06em; border-radius:.18em; transition:background .2s, transform .2s; } .bout.vif { background:#ffd23f; transform:scale(1.12); } .trouve { font-size:min(34vw,17vh); line-height:1.1; animation:pop .6s; } .niveaux button { margin:4px 0; }
@@ -57,6 +57,6 @@
 <body>
 <div id="app"></div>
 <script src="oreille.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

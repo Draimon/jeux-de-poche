@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 8, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 9, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -123,8 +123,18 @@ function confettis(l, n = 16){ for (let i = 0; i < n; i++) { const e = document.
 const cleLecon = (i, j) => i + '-' + j, suivante = i => { const j = ILES[i].l.findIndex((_, k) => !D.faits[cleLecon(i, k)]); return j < 0 ? ILES[i].l.length : j; };
 function depart(){   // un premier toucher est obligatoire sur iPhone avant tout son
   silence(); app.innerHTML = `<div class="scene">${MASCOTTE.replace('mascotte"', 'mascotte" style="width:55vw;max-width:300px"')}<button class="gros" style="font-size:54px;padding:20px 52px">▶️</button></div>`;
-  $('.gros').onclick = () => { if (!D.prenom && !D.essai && !Object.keys(D.faits).length) premiere(); else menu(true); };
+  $('.gros').onclick = async e => { if (e.currentTarget.disabled) return; e.currentTarget.disabled = true; const n = tour, ok = await autoriseMicro(); if (n !== tour) return; if (ok) entre(); else microRefuse(); };
+  // mise à jour faite ici, avant le premier toucher : sinon la page se recharge au menu et l'iPhone redemande le micro
+  const n = tour; fetch('version.json?' + Date.now(), { cache:'no-store' }).then(x => x.json()).then(({ v }) => { if (n === tour && !$('.gros').disabled && v > VERSION && sessionStorage.maj !== String(v)) { sessionStorage.maj = v; location.replace('./?m=' + v + '-' + Date.now()); } }).catch(() => {});
 }
+const entre = () => { if (!D.prenom && !D.essai && !Object.keys(D.faits).length) premiere(); else menu(true); };
+// Le micro est demandé au lancement, quand un parent tient le téléphone, jamais au milieu du jeu
+async function autoriseMicro(){ if (!(navigator.mediaDevices && window.MediaRecorder)) return true;
+  try { if ((await navigator.permissions.query({ name:'microphone' })).state === 'granted') return true; } catch(_){}   // certains iPhone ne savent pas répondre
+  app.innerHTML = `<div class="scene">${MASCOTTE}<div class="titre" style="flex:none;text-align:center">🎤 Pour les parents<br><br>Touchez « Autoriser » pour que l'appli puisse l'écouter.</div></div>`;
+  try { (await navigator.mediaDevices.getUserMedia({ audio:true })).getTracks().forEach(t => t.stop()); return true; } catch(_) { return false; } }
+function microRefuse(){ silence(); app.innerHTML = `<div class="scene">${MASCOTTE}<div class="titre" style="flex:none;text-align:center">🎤 Le micro est bloqué</div><p style="color:#fff;font-size:18px;line-height:1.5;text-align:center;max-width:420px;margin:0">Pour les parents : fermez complètement l'appli, rouvrez-la, puis touchez « Autoriser ».<br><br>Si rien ne s'affiche : Réglages de l'iPhone, Apps, Safari, Micro, puis « Demander » ou « Autoriser ».</p><div class="bas"><button class="gros" id="encore" style="font-size:22px">Réessayer</button><button id="sans" style="font-size:18px">Jouer sans le micro</button></div></div>`;
+  $('#encore').onclick = async () => { const n = tour, ok = await autoriseMicro(); if (n === tour) ok ? entre() : microRefuse(); }; $('#sans').onclick = entre; }
 function premiere(){
   silence(); const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   app.innerHTML = `<div class="haut"><div class="titre">Pour les parents</div></div><div class="parents">${pose ? '' : '<p><b>D\'abord, installez l\'appli :</b> dans Safari, touchez Partager, puis « Sur l\'écran d\'accueil », et ouvrez-la depuis l\'icône. La progression faite ici ne suivrait pas.</p>'}<h3>Prénom de l'enfant</h3><p>Il reste dans ce téléphone.</p><input type="text" id="p" maxlength="20" autocomplete="off"> <p><button id="ok">Continuer</button></p></div>`;
