@@ -16,7 +16,7 @@
   html, body { margin:0; height:100%; background-color:#2b6cb0; }
   body { position:fixed; inset:0; overflow:hidden; overscroll-behavior:none; font-family:"Chalkboard SE","Comic Sans MS",Arial,sans-serif; color:#1d3557; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
   button { font:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; }
-  #app { position:absolute; inset:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display:flex; flex-direction:column; }
+  #app { position:absolute; inset:0; padding:max(env(safe-area-inset-top), var(--haut, 0px)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display:flex; flex-direction:column; }
   .haut { display:flex; align-items:center; gap:12px; padding:10px 14px; height:64px; flex:none; }
   .rond { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.92); font-size:22px; padding:0; flex:none; }
   .barre { flex:1; height:18px; border-radius:9px; background:rgba(255,255,255,.35); overflow:hidden; } .barre i { display:block; height:100%; border-radius:9px; background:#ffd23f; transition:width .5s; }
@@ -40,6 +40,8 @@
   .ile { margin:12px 14px 22px; border-radius:34px; padding:14px 12px 20px; } .ile h2 { margin:0 0 12px; font-size:25px; text-align:center; }
   .pas { display:flex; margin:7px 0; } .pas button { width:78px; height:78px; border-radius:50%; background:#fff; font-size:36px; font-weight:bold; border:6px solid rgba(255,255,255,.6); padding:0; } .pas button.fait { border-color:#ffd23f; } .pas button.suite { animation:flotte 1.3s infinite; border-color:#e4572e; width:92px; height:92px; } .pas button.ferme { opacity:.4; }
   .jeu { flex-direction:column; gap:4px; } .jeu span { font-size:.72em; line-height:1.1; } .jeu b { font-size:23px; line-height:1; }
+  #roue { background:rgba(255,255,255,.92); border-radius:28px; padding:15px 28px; font-size:20px; touch-action:none; }
+  .bas { display:flex; flex-direction:column; align-items:center; gap:12px; } #maj { background:none; color:#fff; font-size:15px; padding:8px 14px; text-decoration:underline; }
   .chasse { position:relative; width:100%; flex:1; } .chasse button { position:absolute; width:86px; height:86px; border-radius:50%; background:#fff; font-size:52px; font-weight:bold; padding:0; transition:transform .3s, opacity .3s; animation:flotte 2.4s infinite; }
   .parents { flex:1; overflow-y:auto; touch-action:pan-y; background:#f4f7fb; font-family:-apple-system,"Segoe UI",Arial,sans-serif; padding:14px 16px 40px; font-size:16px; line-height:1.4; } .parents h3 { margin:22px 0 8px; } .parents button { background:#2b6cb0; color:#fff; border-radius:12px; padding:11px 15px; margin:3px 4px 3px 0; } .parents button.clair { background:#dde6f0; color:#1d3557; } .parents button.rouge { background:#c0392b; }
   .ligne { display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid #dfe6ee; } .ligne b { flex:1; } .jauge { display:inline-block; width:90px; height:10px; border-radius:5px; background:#d5dee8; overflow:hidden; } .jauge i { display:block; height:100%; background:#5fd07a; }
@@ -49,6 +51,6 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

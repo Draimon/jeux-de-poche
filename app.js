@@ -1,7 +1,10 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 2, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 3, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+// Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
+const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
 const attends = ms => new Promise(r => setTimeout(r, window.__vite ? 0 : ms));
 const hasard = l => l[Math.floor(Math.random() * l.length)], melange = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const echappe = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -61,7 +64,7 @@ const dis = async (txt, cle, lent) => { const n = tour; if (cle && clips[cle]) a
 const son = l => dis(LETTRES[l][0], 'son:' + l, .7);
 function silence(){ tour++; try { speechSynthesis.cancel(); } catch(_){} try { lecteur.pause(); } catch(_){} if (finSon) finSon(); coupeMicro(); return tour; }
 const bravo = () => { const k = ['bravo1', 'bravo2'].filter(x => clips[x]); return dis(hasard(['Bravo !', 'Super !', 'Génial !', 'Oui !']), k.length ? hasard(k) : ''); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { compteTemps(); coupeMicro(); try { speechSynthesis.cancel(); lecteur.pause(); } catch(_){} if (finSon) finSon(); } else debut = Date.now(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { compteTemps(); coupeMicro(); try { speechSynthesis.cancel(); lecteur.pause(); } catch(_){} if (finSon) finSon(); } else { debut = Date.now(); if ($('#maj')) miseAJour(); } });
 
 // ---------- Micro : enregistrer puis réécouter, jamais noter ----------
 let flux = null, enreg = null, micMort = false;
@@ -101,13 +104,20 @@ function premiere(){
 }
 // Menu des jeux : pour en ajouter un, une ligne dans JEUX_MENU
 const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:null }];
+async function miseAJour(demande){   // seule au menu ; avec le bouton, dit toujours le résultat
+  const b = () => $('#maj'); if (demande && b()) b().textContent = 'Je cherche…';
+  try { const v = (await (await fetch('version.json?' + Date.now(), { cache:'no-store' })).json()).v; if (!b()) return;
+    if (v > VERSION && (demande || sessionStorage.maj !== String(v))) { sessionStorage.maj = v; b().textContent = 'Mise à jour…'; location.replace('./?m=' + v + '-' + Date.now()); return; }
+    if (demande) b().textContent = v > VERSION ? 'Version ' + v + ' disponible' : 'Version ' + VERSION + ' · À jour ✓';
+  } catch(_) { if (demande && b()) b().textContent = 'Pas de réseau, réessayez'; }
+}
 function menu(salut){
   silence(); enLecon = false;
-  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div><button class="rond" id="roue" aria-label="Parents">⚙️</button></div><div class="scene">${MASCOTTE}<div class="choix">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div></div>`;
+  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div></div><div class="scene">${MASCOTTE}<div class="choix">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div><div class="bas"><button id="roue">⚙️ Parents</button><button id="maj">Version ${VERSION} · Mettre à jour</button></div></div>`;
   $$('[data-m]').forEach(b => b.onclick = () => { const J = JEUX_MENU[+b.dataset.m]; if (J.f) J.f(); else { silence(); bip(220, .2); synthese('Ce jeu arrive bientôt !'); } });
   let m; const r = $('#roue'), stop = () => clearTimeout(m); r.onpointerdown = () => { m = setTimeout(parents, 2000); }; r.onpointerup = r.onpointerleave = r.onpointercancel = stop; r.onclick = () => synthese('C\'est pour les parents. Il faut appuyer longtemps.');
   if (salut) dis(`Bonjour ${D.prenom} ! À quoi on joue ?`);
-  fetch('version.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(v => { if (v.v > VERSION && sessionStorage.maj !== String(v.v)) { sessionStorage.maj = v.v; location.replace('./?m=' + v.v); } }).catch(() => {});
+  $('#maj').onclick = () => miseAJour(true); miseAJour();
 }
 function accueil(salut){
   silence(); enLecon = false;
@@ -206,10 +216,10 @@ function parents(){
   ${D.essai && D.essai !== 'à faire' ? '' : '<p><b>1.</b> Faites d\'abord l\'essai du téléphone.</p>'}<button id="essai">Essai du son et du micro</button>
   <h3>Votre voix</h3><p>${manque ? `Il manque ${manque} son${manque > 1 ? 's' : ''} sur 6. Enregistrez-les avant l'île des lettres : la voix du téléphone prononce mal les sons seuls.` : 'Les 6 sons sont enregistrés.'} Dites le <b>son</b>, pas le nom de la lettre.</p>
   ${CLIPS.map(([k, n, a]) => `<div class="ligne"><b>${n}<br><small style="font-weight:normal">${a}</small></b><button data-rec="${k}">🎤</button>${clips[k] ? `<button class="clair" data-lit="${k}">▶️</button><button class="clair" data-sup="${k}">✕</button>` : ''}</div>`).join('')}
+  <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
   <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}
   <p>Temps de jeu : ${min.length ? min.map(([d, s]) => `${d.slice(8)}/${d.slice(5, 7)} : ${Math.max(1, Math.round(s / 60))} min`).join(' · ') : 'rien pour l\'instant'}</p>
   <h3>Prénom</h3><input type="text" id="p" maxlength="20" autocomplete="off" value="${echappe(D.prenom)}">
-  <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
   <h3>Bloquer l'iPhone sur le jeu</h3><p>Réglages, Accessibilité, Accès guidé. Ensuite, trois appuis sur le bouton latéral dans le jeu.</p>
   <h3>Tout recommencer</h3><button class="rouge" id="raz">Effacer la progression</button><p><small>Version ${VERSION}</small></p></div>`;
   $('#x').onclick = () => menu(); $('#essai').onclick = essai; $('#p').oninput = e => { D.prenom = e.target.value.trim(); sauver(); };
@@ -226,7 +236,7 @@ function essai(){
   silence(); const ios = (navigator.userAgent.match(/(?:OS |Version\/)([\d_.]+)/) || [])[1] || '?', pose = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), R = {};
   const E = [['bip', 'Sons du jeu', 'Vous devez entendre trois notes.'], ['voix', 'Voix du téléphone', 'Vous devez entendre « Bonjour ».'], ['micro', 'Micro', 'Touchez, parlez 3 secondes, puis écoutez-vous.'], ['muet', 'Mode silencieux', 'Mettez l\'iPhone en silencieux, puis touchez : notes, puis voix.'], ['retour', 'Retour dans l\'appli', 'Quittez l\'appli, revenez, puis touchez.']];
   app.innerHTML = `<div class="haut"><button class="rond" id="x">⬅️</button><div class="titre">Essai</div></div><div class="parents"><p>${pose ? 'Ouvert depuis l\'icône.' : '<b>Ouvert dans Safari :</b> refaites l\'essai depuis l\'icône.'}</p>${E.map(([k, n, a]) => `<h3>${n}</h3><p>${a}</p><button data-e="${k}">Essayer</button><button class="clair" data-r="${k}" data-v="oui">Ça marche</button><button class="clair" data-r="${k}" data-v="NON">Non</button> <span id="r-${k}"></span>`).join('')}<h3>Résultat</h3><p id="res" style="user-select:text;-webkit-user-select:text"></p><button id="cop">Copier le résultat</button></div>`;
-  const maj = () => { D.essai = `Jeux de poche v${VERSION}, iOS ${ios.replace(/_/g, '.')}, icône ${pose ? 'oui' : 'non'}` + E.map(e => `, ${e[0]} ${R[e[0]] || '?'}`).join('') + (R.err ? ' (' + R.err + ')' : ''); $('#res').textContent = D.essai; if (Object.keys(R).length) sauver(); }; const av = D.essai; maj(); if (!Object.keys(R).length) D.essai = av;
+  const maj = () => { D.essai = `Jeux de poche v${VERSION}, iOS ${ios.replace(/_/g, '.')}, icône ${pose ? 'oui' : 'non'}, écran ${innerWidth}x${innerHeight}/${screen.height}, haut ${getComputedStyle(app).paddingTop}` + E.map(e => `, ${e[0]} ${R[e[0]] || '?'}`).join('') + (R.err ? ' (' + R.err + ')' : ''); $('#res').textContent = D.essai; if (Object.keys(R).length) sauver(); }; const av = D.essai; maj(); if (!Object.keys(R).length) D.essai = av;
   const notes = () => [523, 659, 784].forEach((f, i) => bip(f, .35, i * .25));
   const F = { bip:notes, voix:() => synthese('Bonjour ! La voix marche bien.'), muet:async () => { notes(); await attends(1100); await synthese('Bonjour ! La voix marche bien.'); }, retour:async () => { notes(); await attends(1100); await synthese('Me revoilà !'); }, micro:async b => { const n = tour; b.textContent = 'Parlez…'; const v = await enregistre(3000); b.textContent = 'Essayer'; if (n !== tour) return; if (!v) { R.err = enregistre.erreur || 'vide'; R.micro = 'NON'; $('#r-micro').textContent = '❌ ' + R.err; return maj(); } const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); await joue(u); URL.revokeObjectURL(u); } };
   $$('[data-e]').forEach(b => b.onclick = () => { silence(); F[b.dataset.e](b); }); $$('[data-r]').forEach(b => b.onclick = () => { R[b.dataset.r] = b.dataset.v; $('#r-' + b.dataset.r).textContent = b.dataset.v === 'oui' ? '✅' : '❌'; maj(); });
