@@ -47,6 +47,12 @@
   .piste { position:relative; display:flex; justify-content:space-between; width:100%; } .tuile { width:33vw; max-width:170px; height:33vw; max-height:170px; font-size:min(23vw,120px); transition:border-radius .2s, background .2s; } #ta { touch-action:none; z-index:2; } .colle { background:#a8efb6; } #main { animation:flotte 1s infinite; }
   .choix .case { border:5px dashed #ffd23f; background:rgba(255,255,255,.25); box-shadow:none; font-size:min(24vw,13vh); } .choix .case.bon { background:#a8efb6; transform:none; border-style:solid; }
   .bout { display:inline-block; padding:0 .06em; border-radius:.18em; transition:background .2s, transform .2s; } .bout.vif { background:#ffd23f; transform:scale(1.12); } .trouve { font-size:min(34vw,17vh); line-height:1.1; animation:pop .6s; } .niveaux button { margin:4px 0; }
+  .duo { font-style:normal; color:#e4572e; } .muet { font-style:normal; color:#b9c6d3; } .phrase { width:92vw; max-width:560px; min-height:24vh; padding:14px 12px; font-size:min(10.5vw,6.2vh); line-height:1.35; text-align:center; display:block; } .choix.trois .duoimg { width:min(74vw,46vh); height:min(27vw,13vh); font-size:min(17vw,8vh); white-space:nowrap; } .choix:has(.duoimg) { gap:10px; }
+  .panier { width:100%; max-width:560px; flex-wrap:wrap; gap:.12em; padding:14px 10px; line-height:1.1; display:flex; justify-content:center; align-items:center; align-content:center; } .objet { background:none; padding:.06em; border-radius:.3em; font-size:1em; line-height:1.15; transition:transform .15s; } .objet.vu { background:#ffd23f; transform:scale(1.08); }
+  .total { color:#fff; font-size:min(13vw,7vh); font-weight:bold; line-height:1; min-height:1em; } .choix.trois.chiffres { flex-wrap:nowrap; } .choix.trois.chiffres .carte { width:min(27vw,15vh); height:min(27vw,15vh); font-size:min(16vw,9vh); font-weight:bold; }
+  .convive { display:flex; align-items:center; gap:18px; font-size:min(24vw,12vh); line-height:1; } .convive b { background:#fff; border-radius:28px; padding:6px 24px; font-size:.75em; } .miam { animation:saut .5s 3; } .assiette { min-height:15vh; border:5px solid #ffd23f; } .reserve { min-height:12vh; }
+  .de { width:88%; height:88%; } .suite.carte { padding:18px 22px; font-size:min(15vw,9vh); font-weight:bold; } .suite i { font-style:normal; color:#e4572e; } .pile { display:flex; flex-wrap:wrap; justify-content:center; padding:6px; line-height:1.15; text-align:center; word-break:break-all; }
+  .deux { display:flex; align-items:center; gap:8px; width:100%; max-width:560px; } .deux .panier { width:auto; min-height:20vh; min-width:0; } .deux > b { color:#fff; font-size:44px; }
   .chasse { position:relative; width:100%; flex:1; } .chasse button { position:absolute; width:86px; height:86px; border-radius:50%; background:#fff; font-size:52px; font-weight:bold; padding:0; transition:transform .3s, opacity .3s; animation:flotte 2.4s infinite; }
   .parents { flex:1; overflow-y:auto; touch-action:pan-y; background:#f4f7fb; font-family:-apple-system,"Segoe UI",Arial,sans-serif; padding:14px 16px 40px; font-size:16px; line-height:1.4; } .parents h3 { margin:22px 0 8px; } .parents button { background:#2b6cb0; color:#fff; border-radius:12px; padding:11px 15px; margin:3px 4px 3px 0; } .parents button.clair { background:#dde6f0; color:#1d3557; } .parents button.rouge { background:#c0392b; }
   .ligne { display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid #dfe6ee; } .ligne b { flex:1; } .jauge { display:inline-block; width:90px; height:10px; border-radius:5px; background:#d5dee8; overflow:hidden; } .jauge i { display:block; height:100%; background:#5fd07a; }
@@ -56,7 +62,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="oreille.js?v=8"></script>
-<script src="app.js?v=9"></script>
+<script src="oreille.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

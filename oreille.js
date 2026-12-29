@@ -16,8 +16,8 @@ const Oreille = (() => {
   }
   function calcule(x){ M.W.forEach(({ a, b, e, w, d }, c) => { const o = new Float32Array(b); for (let i = 0; i < a; i++) { const v = x[i] * e; if (v) for (let j = 0; j < b; j++) o[j] += v * w[i * b + j]; } for (let j = 0; j < b; j++) { o[j] += d[j]; if (c < M.W.length - 1 && o[j] < 0) o[j] = 0; } x = o; }); return x; }
   function lit(buf){ const n = new DataView(buf).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n; t.W = t.f.map(([a, b, e]) => { const w = new Int8Array(buf, o, a * b); o += a * b + (4 - a * b % 4) % 4; const d = new Float32Array(buf, o, b); o += b * 4; return { a, b, e, w, d }; }); M = t; }
-  async function charge(){ for (let i = 0; i < 3 && !M; i++) try { const r = await fetch('oreille.bin?v=1'); if (!r.ok) throw 0; lit(await r.arrayBuffer()); } catch(_) { await new Promise(r => setTimeout(r, 2000)); } }
-  // groupe : l (lettres), s (syllabes), w (mots). Rend { p: confiance que « attendu » a été dit, mieux: ce qui ressemble le plus } ou null si l'oreille n'est pas prête
+  async function charge(){ for (let i = 0; i < 3 && !M; i++) try { const r = await fetch('oreille.bin?v=2'); if (!r.ok) throw 0; lit(await r.arrayBuffer()); } catch(_) { await new Promise(r => setTimeout(r, 2000)); } }
+  // groupe : l (lettres), s (syllabes), w, w2, w3 (mots), n (nombres). Rend { p: confiance que « attendu » a été dit, mieux: ce qui ressemble le plus } ou null si l'oreille n'est pas prête
   function entend(son, sr, attendu, groupe){ if (!M) return null; const g = M.g[groupe], k = g.findIndex(i => M.c[i] === attendu), t = k > 0 && traits(son, sr); if (!t) return null; const z = calcule(t), v = g.map(i => z[i]), mx = Math.max(...v), x = v.map(a => Math.exp(a - mx)), s = x.reduce((a, b) => a + b, 0); return { p:x[k] / s, mieux:M.c[g[x.indexOf(1)]] }; }
   return { charge, entend, traits, calcule, connait:x => !!M && M.c.includes(x), pret:() => !!M };
 })();

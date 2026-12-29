@@ -11,5 +11,13 @@ Tous les jeux de l'iPhone à la même adresse, une seule icône. L'accueil est l
 Voix : Kokoro-82M (Apache 2.0), dont la voix française vient du corpus SIWIS (CC BY 4.0).
 
 ## Oreille (jeu Parler)
-`oreille.js` + `oreille.bin` (182 Ko) : reconnaît la lettre, la syllabe ou le mot attendu, dans le téléphone. Fabriqué par `jeux-de-poche-outils` : donnees.py, donnees2.py, puis `entraine2.py final` ; `parite.py` vérifie que le calcul JS égale le Python. Seuil : `SEUIL` dans app.js. Mots à lire : LUS (app.js), MOTS (donnees_listes.py) et LUS (phrases.py).
-Mesure sur voix de synthèse jamais entendues (29/12/2026), par essai : lettres 88 %, syllabes 95 %, mots 90 % acceptés ; 7 à 10 % de mauvaises réponses acceptées. Pas encore mesuré avec une voix d enfant.
+`oreille.js` + `oreille.bin` (650 Ko) : reconnaît la lettre, la syllabe ou le mot attendu, dans le téléphone. Fabriqué par `jeux-de-poche-outils` : donnees4.py (exemples coupés proprement ; donnees2 et donnees3 étaient mal coupés, ne servent plus que pour « autre chose »), puis `entraine2.py` (mesure) et `entraine2.py final` ; `parite.py` vérifie que le calcul JS égale le Python. Seuil : `SEUIL` dans app.js. Mots à lire : LUS (app.js), MOTS (donnees_listes.py) et LUS (phrases.py).
+
+## Marches de Parler (version 10)
+Sept marches (MARCHES dans app.js) : lettres, syllabes à répéter, syllabes à lire, mots (LUS), plus de mots (LUS2), sons à deux lettres (SONS2, LUS3), phrases (PHR). Dans les phrases, l'oreille ne vérifie que la présence d'une voix : c'est l'image choisie qui compte.
+Le « chant » des lettres (clés `chant:a`…) est fabriqué par `chants.py` ; les parents n'enregistrent plus rien.
+
+## Compter (version 10)
+Six marches (CMARCHES) : compter en touchant, dire le chiffre, donner, coup d'oeil, plus / moins / après, additions. Nombres jusqu'à 3, puis 5, 10, 20 (`cchoix`) quand 70 % du palier est su. Monte avec 8 sur 10, comme Parler. Sans micro, elle touche le chiffre.
+Voix des nombres : `nombres.py` ; reconnaissance : groupe `n` (n0 à n20) de `donnees_listes3.py`.
+Mesure du 29/12/2026 (version 10), par essai, voix de synthèse jamais entendues : lettres 96 %, syllabes 97 %, mots 98 à 100 %, nombres 98 % ; mauvaises réponses acceptées : 5 à 10 %, 16 % pour les syllabes. Toujours contrôler aussi avec la voix douce du jeu (ligne « voix douce ») : c'est elle qui a révélé le mauvais découpage. Pas encore mesuré avec une voix d'enfant.
