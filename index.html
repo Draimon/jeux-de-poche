@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="L'île aux sons">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b6cb0">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>L'île aux sons</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background-color:#2b6cb0; }
+  body { position:fixed; inset:0; overflow:hidden; overscroll-behavior:none; font-family:"Chalkboard SE","Comic Sans MS",Arial,sans-serif; color:#1d3557; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; }
+  #app { position:absolute; inset:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display:flex; flex-direction:column; }
+  .haut { display:flex; align-items:center; gap:12px; padding:10px 14px; height:64px; flex:none; }
+  .rond { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.92); font-size:22px; padding:0; flex:none; }
+  .barre { flex:1; height:18px; border-radius:9px; background:rgba(255,255,255,.35); overflow:hidden; } .barre i { display:block; height:100%; border-radius:9px; background:#ffd23f; transition:width .5s; }
+  .titre { color:#fff; font-size:24px; font-weight:bold; flex:1; }
+  .scene { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; padding:6px 16px 18px; gap:10px; }
+  .carte { background:#fff; border-radius:32px; display:flex; align-items:center; justify-content:center; box-shadow:0 7px 0 rgba(0,0,0,.16); }
+  .image { width:min(48vw,25vh); height:min(48vw,25vh); font-size:min(30vw,16vh); padding:0; }
+  .choix { display:flex; flex-wrap:wrap; justify-content:center; gap:16px; }
+  .choix .carte { width:min(41vw,22vh); height:min(41vw,22vh); font-size:min(24vw,13vh); padding:0; transition:transform .2s, opacity .4s; }
+  .choix.trois .carte { width:min(41vw,18vh); height:min(41vw,18vh); font-size:min(22vw,10vh); }
+  .lettre { font-weight:bold; line-height:1; }
+  .dit { transform:scale(1.12); box-shadow:0 0 0 7px #ffd23f; } .bon { background:#a8efb6; transform:scale(1.12); } .non { opacity:.25; pointer-events:none; }
+  .points { height:44px; display:flex; gap:14px; align-items:center; } .points i { width:34px; height:34px; border-radius:50%; background:#ffd23f; border:4px solid #fff; animation:pop .25s; } .points i.ok { background:#5fd07a; transform:scale(1.25); }
+  .tambour { width:min(56vw,28vh); height:min(56vw,28vh); border-radius:50%; background:#e4572e; border:12px solid #fff; font-size:min(28vw,14vh); padding:0; box-shadow:0 9px 0 rgba(0,0,0,.2); } .tambour:active { transform:scale(.93); }
+  .gros { background:#5fd07a; color:#fff; border-radius:30px; padding:16px 34px; font-size:28px; font-weight:bold; box-shadow:0 6px 0 #3c9a55; } .gros:active { transform:translateY(4px); box-shadow:none; }
+  .micro { width:150px; height:150px; border-radius:50%; background:#e4572e; border:10px solid #fff; font-size:66px; padding:0; } .micro.rec { animation:rec .7s infinite alternate; }
+  @keyframes rec { to { transform:scale(1.14); box-shadow:0 0 0 18px rgba(255,255,255,.35); } }
+  @keyframes pop { from { transform:scale(0); } } @keyframes saut { 50% { transform:translateY(-16px); } } @keyframes tombe { to { transform:translateY(115vh) rotate(500deg); } } @keyframes flotte { 50% { transform:translateY(-12px); } }
+  .mascotte { width:min(30vw,15vh); flex:none; } .mascotte.saute { animation:saut .5s 3; }
+  .voyage { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding:4px 0 30px; }
+  .ile { margin:12px 14px 22px; border-radius:34px; padding:14px 12px 20px; } .ile h2 { margin:0 0 12px; font-size:25px; text-align:center; }
+  .pas { display:flex; margin:7px 0; } .pas button { width:78px; height:78px; border-radius:50%; background:#fff; font-size:36px; font-weight:bold; border:6px solid rgba(255,255,255,.6); padding:0; } .pas button.fait { border-color:#ffd23f; } .pas button.suite { animation:flotte 1.3s infinite; border-color:#e4572e; width:92px; height:92px; } .pas button.ferme { opacity:.4; }
+  .chasse { position:relative; width:100%; flex:1; } .chasse button { position:absolute; width:86px; height:86px; border-radius:50%; background:#fff; font-size:52px; font-weight:bold; padding:0; transition:transform .3s, opacity .3s; animation:flotte 2.4s infinite; }
+  .parents { flex:1; overflow-y:auto; touch-action:pan-y; background:#f4f7fb; font-family:-apple-system,"Segoe UI",Arial,sans-serif; padding:14px 16px 40px; font-size:16px; line-height:1.4; } .parents h3 { margin:22px 0 8px; } .parents button { background:#2b6cb0; color:#fff; border-radius:12px; padding:11px 15px; margin:3px 4px 3px 0; } .parents button.clair { background:#dde6f0; color:#1d3557; } .parents button.rouge { background:#c0392b; }
+  .ligne { display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid #dfe6ee; } .ligne b { flex:1; } .jauge { display:inline-block; width:90px; height:10px; border-radius:5px; background:#d5dee8; overflow:hidden; } .jauge i { display:block; height:100%; background:#5fd07a; }
+  input[type=text] { font-size:18px; padding:10px; border-radius:10px; border:1px solid #b8c5d3; width:200px; user-select:text; -webkit-user-select:text; }
+  .confetti { position:fixed; top:-60px; font-size:34px; pointer-events:none; animation:tombe 2.6s linear forwards; z-index:9; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
