@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 3, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 4, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -104,6 +104,11 @@ function premiere(){
 }
 // Menu des jeux : pour en ajouter un, une ligne dans JEUX_MENU
 const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:null }];
+function porte(){   // un simple toucher, puis un calcul : pas d'appui long, peu fiable et invisible sur iPhone
+  silence(); const x = 6 + Math.floor(Math.random() * 4), y = 5 + Math.floor(Math.random() * 4), t = x + y;
+  app.innerHTML = `<div class="haut"><button class="rond" id="x">🏠</button><div class="titre">Pour les parents</div></div><div class="scene"><div class="titre" style="flex:none;font-size:44px">${x} + ${y} = ?</div><div class="choix">${melange([t, t - 2, t + 1, t + 3]).map(n => `<button class="carte" data-n="${n}" style="font-size:46px">${n}</button>`).join('')}</div></div>`;
+  $('#x').onclick = () => menu(); $$('[data-n]').forEach(b => b.onclick = () => +b.dataset.n === t ? parents() : menu());
+}
 async function miseAJour(demande){   // seule au menu ; avec le bouton, dit toujours le résultat
   const b = () => $('#maj'); if (demande && b()) b().textContent = 'Je cherche…';
   try { const v = (await (await fetch('version.json?' + Date.now(), { cache:'no-store' })).json()).v; if (!b()) return;
@@ -115,7 +120,7 @@ function menu(salut){
   silence(); enLecon = false;
   app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div></div><div class="scene">${MASCOTTE}<div class="choix">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div><div class="bas"><button id="roue">⚙️ Parents</button><button id="maj">Version ${VERSION} · Mettre à jour</button></div></div>`;
   $$('[data-m]').forEach(b => b.onclick = () => { const J = JEUX_MENU[+b.dataset.m]; if (J.f) J.f(); else { silence(); bip(220, .2); synthese('Ce jeu arrive bientôt !'); } });
-  let m; const r = $('#roue'), stop = () => clearTimeout(m); r.onpointerdown = () => { m = setTimeout(parents, 2000); }; r.onpointerup = r.onpointerleave = r.onpointercancel = stop; r.onclick = () => synthese('C\'est pour les parents. Il faut appuyer longtemps.');
+  $('#roue').onclick = porte;
   if (salut) dis(`Bonjour ${D.prenom} ! À quoi on joue ?`);
   $('#maj').onclick = () => miseAJour(true); miseAJour();
 }
