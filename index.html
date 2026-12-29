@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="L'île aux sons">
+<meta name="apple-mobile-web-app-title" content="Jeux de poche">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#2b6cb0">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>L'île aux sons</title>
+<title>Jeux de poche</title>
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background-color:#2b6cb0; }
@@ -39,6 +39,7 @@
   .voyage { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding:4px 0 30px; }
   .ile { margin:12px 14px 22px; border-radius:34px; padding:14px 12px 20px; } .ile h2 { margin:0 0 12px; font-size:25px; text-align:center; }
   .pas { display:flex; margin:7px 0; } .pas button { width:78px; height:78px; border-radius:50%; background:#fff; font-size:36px; font-weight:bold; border:6px solid rgba(255,255,255,.6); padding:0; } .pas button.fait { border-color:#ffd23f; } .pas button.suite { animation:flotte 1.3s infinite; border-color:#e4572e; width:92px; height:92px; } .pas button.ferme { opacity:.4; }
+  .jeu { flex-direction:column; gap:4px; } .jeu span { font-size:.72em; line-height:1.1; } .jeu b { font-size:23px; line-height:1; }
   .chasse { position:relative; width:100%; flex:1; } .chasse button { position:absolute; width:86px; height:86px; border-radius:50%; background:#fff; font-size:52px; font-weight:bold; padding:0; transition:transform .3s, opacity .3s; animation:flotte 2.4s infinite; }
   .parents { flex:1; overflow-y:auto; touch-action:pan-y; background:#f4f7fb; font-family:-apple-system,"Segoe UI",Arial,sans-serif; padding:14px 16px 40px; font-size:16px; line-height:1.4; } .parents h3 { margin:22px 0 8px; } .parents button { background:#2b6cb0; color:#fff; border-radius:12px; padding:11px 15px; margin:3px 4px 3px 0; } .parents button.clair { background:#dde6f0; color:#1d3557; } .parents button.rouge { background:#c0392b; }
   .ligne { display:flex; align-items:center; gap:6px; padding:7px 0; border-bottom:1px solid #dfe6ee; } .ligne b { flex:1; } .jauge { display:inline-block; width:90px; height:10px; border-radius:5px; background:#d5dee8; overflow:hidden; } .jauge i { display:block; height:100%; background:#5fd07a; }
@@ -48,6 +49,6 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

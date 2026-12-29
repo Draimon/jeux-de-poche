@@ -1,7 +1,7 @@
-// L'île aux sons : apprendre à lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
+// Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 1, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 2, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 const attends = ms => new Promise(r => setTimeout(r, window.__vite ? 0 : ms));
 const hasard = l => l[Math.floor(Math.random() * l.length)], melange = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const echappe = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -34,7 +34,7 @@ const CADEAUX = ['🦄','🐬','🦋','🐙','🦊','🐧','🌈','🚀','🐢',
 const CLIPS = [ ...Object.keys(LETTRES).map(l => ['son:' + l, 'Le son ' + l.toUpperCase(), { a:'« aaa »', i:'« iii »', o:'« ooo »', m:'« mmmm », pas « ème »', s:'« ssss », pas « esse »', l:'« llll », pas « elle »' }[l]]), ['bravo1','Bravo 1','par exemple « Bravo ! »'], ['bravo2','Bravo 2','par exemple « Super, ma chérie ! »'], ['presque','Encouragement','par exemple « Presque ! Écoute encore. »'] ];
 
 // ---------- Mémoire du téléphone ----------
-const CLE = 'ile-aux-sons', vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'' });
+const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'' });
 let D = vide(); try { D = Object.assign(vide(), JSON.parse(localStorage.getItem(CLE) || '{}')); } catch(_){}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch(_){} };
 const clips = {}; let base = null;
@@ -92,21 +92,30 @@ function confettis(l, n = 16){ for (let i = 0; i < n; i++) { const e = document.
 const cleLecon = (i, j) => i + '-' + j, suivante = i => { const j = ILES[i].l.findIndex((_, k) => !D.faits[cleLecon(i, k)]); return j < 0 ? ILES[i].l.length : j; };
 function depart(){   // un premier toucher est obligatoire sur iPhone avant tout son
   silence(); app.innerHTML = `<div class="scene">${MASCOTTE.replace('mascotte"', 'mascotte" style="width:55vw;max-width:300px"')}<button class="gros" style="font-size:54px;padding:20px 52px">▶️</button></div>`;
-  $('.gros').onclick = () => { if (!D.prenom && !D.essai && !Object.keys(D.faits).length) premiere(); else accueil(true); };
+  $('.gros').onclick = () => { if (!D.prenom && !D.essai && !Object.keys(D.faits).length) premiere(); else menu(true); };
 }
 function premiere(){
   silence(); const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   app.innerHTML = `<div class="haut"><div class="titre">Pour les parents</div></div><div class="parents">${pose ? '' : '<p><b>D\'abord, installez l\'appli :</b> dans Safari, touchez Partager, puis « Sur l\'écran d\'accueil », et ouvrez-la depuis l\'icône. La progression faite ici ne suivrait pas.</p>'}<h3>Prénom de l'enfant</h3><p>Il reste dans ce téléphone.</p><input type="text" id="p" maxlength="20" autocomplete="off"> <p><button id="ok">Continuer</button></p></div>`;
   $('#ok').onclick = () => { D.prenom = $('#p').value.trim(); D.essai = D.essai || 'à faire'; sauver(); parents(); };
 }
+// Menu des jeux : pour en ajouter un, une ligne dans JEUX_MENU
+const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:null }];
+function menu(salut){
+  silence(); enLecon = false;
+  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div><button class="rond" id="roue" aria-label="Parents">⚙️</button></div><div class="scene">${MASCOTTE}<div class="choix">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div></div>`;
+  $$('[data-m]').forEach(b => b.onclick = () => { const J = JEUX_MENU[+b.dataset.m]; if (J.f) J.f(); else { silence(); bip(220, .2); synthese('Ce jeu arrive bientôt !'); } });
+  let m; const r = $('#roue'), stop = () => clearTimeout(m); r.onpointerdown = () => { m = setTimeout(parents, 2000); }; r.onpointerup = r.onpointerleave = r.onpointercancel = stop; r.onclick = () => synthese('C\'est pour les parents. Il faut appuyer longtemps.');
+  if (salut) dis(`Bonjour ${D.prenom} ! À quoi on joue ?`);
+  fetch('version.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(v => { if (v.v > VERSION && sessionStorage.maj !== String(v.v)) { sessionStorage.maj = v.v; location.replace('./?m=' + v.v); } }).catch(() => {});
+}
 function accueil(salut){
   silence(); enLecon = false;
-  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'L\'île aux sons')}</div><button class="rond" id="album">🎁</button><button class="rond" id="roue" aria-label="Parents">⚙️</button></div><div class="voyage">` + ILES.map((I, i) => { const s = suivante(i); return `<div class="ile" style="background:${I.c}${I.l.length ? '' : ';opacity:.55'}"><h2>${I.e} ${I.n}</h2>` + (I.l.length ? I.l.map((L, j) => `<div class="pas" style="padding-left:${38 + Math.sin(j * 1.25) * 27}%"><button data-i="${i}" data-j="${j}" class="${j < s ? 'fait' : j === s ? 'suite' : 'ferme'}" style="margin-left:-39px${L.e.length === 3 ? ';font-size:28px' : ''}">${L.e}</button></div>`).join('') : '<p style="text-align:center;font-size:40px;margin:6px">🔒</p>') + '</div>'; }).join('') + '</div>';
+  app.innerHTML = `<div class="haut"><button class="rond" id="x">🏠</button><div class="titre">Lire</div><button class="rond" id="album">🎁</button></div><div class="voyage">` + ILES.map((I, i) => { const s = suivante(i); return `<div class="ile" style="background:${I.c}${I.l.length ? '' : ';opacity:.55'}"><h2>${I.e} ${I.n}</h2>` + (I.l.length ? I.l.map((L, j) => `<div class="pas" style="padding-left:${38 + Math.sin(j * 1.25) * 27}%"><button data-i="${i}" data-j="${j}" class="${j < s ? 'fait' : j === s ? 'suite' : 'ferme'}" style="margin-left:-39px${L.e.length === 3 ? ';font-size:28px' : ''}">${L.e}</button></div>`).join('') : '<p style="text-align:center;font-size:40px;margin:6px">🔒</p>') + '</div>'; }).join('') + '</div>';
   $$('.pas button').forEach(b => b.onclick = () => { const i = +b.dataset.i, j = +b.dataset.j; if (j <= suivante(i)) lecon(i, j); else { bip(220, .2); synthese('Pas encore ! Touche le rond qui bouge.'); } });
   $('#album').onclick = album;
-  let m; const r = $('#roue'); const stop = () => clearTimeout(m); r.onpointerdown = () => { m = setTimeout(parents, 2000); }; r.onpointerup = r.onpointerleave = r.onpointercancel = stop; r.onclick = () => synthese('C\'est pour les parents. Il faut appuyer longtemps.');
-  if (salut) dis(`Bonjour ${D.prenom} ! On joue avec les sons ?`);
-  fetch('version.json?' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(v => { if (v.v > VERSION && sessionStorage.maj !== String(v.v)) { sessionStorage.maj = v.v; location.replace('./?m=' + v.v); } }).catch(() => {});
+  $('#x').onclick = () => menu();
+  if (salut) dis('On joue avec les sons !');
 }
 function album(){ silence(); const n = Object.keys(D.faits).length; app.innerHTML = `<div class="haut"><button class="rond" id="x">🏠</button><div class="titre">Mes cadeaux</div></div><div class="scene"><div class="choix" style="gap:14px">${CADEAUX.slice(0, 13).map((c, i) => `<div class="carte" style="width:20vw;max-width:96px;height:20vw;max-height:96px;font-size:min(12vw,54px);${i < n ? '' : 'filter:brightness(0);opacity:.2'}">${c}</div>`).join('')}</div></div>`; $('#x').onclick = () => accueil(); }
 
@@ -203,13 +212,13 @@ function parents(){
   <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
   <h3>Bloquer l'iPhone sur le jeu</h3><p>Réglages, Accessibilité, Accès guidé. Ensuite, trois appuis sur le bouton latéral dans le jeu.</p>
   <h3>Tout recommencer</h3><button class="rouge" id="raz">Effacer la progression</button><p><small>Version ${VERSION}</small></p></div>`;
-  $('#x').onclick = () => accueil(); $('#essai').onclick = essai; $('#p').oninput = e => { D.prenom = e.target.value.trim(); sauver(); };
+  $('#x').onclick = () => menu(); $('#essai').onclick = essai; $('#p').oninput = e => { D.prenom = e.target.value.trim(); sauver(); };
   $$('[data-rec]').forEach(b => b.onclick = async () => { if (enreg && enreg.state === 'recording') { coupeMicro(); return; } const n = silence(), y = $('.parents').scrollTop; b.textContent = '…'; enregistre.demarre = () => { b.textContent = '⏹'; b.classList.add('rouge'); }; const v = await enregistre(5000); enregistre.demarre = null; if (n !== tour) return; if (!v) { alert('Micro indisponible (' + enregistre.erreur + ').'); return parents(); } const ok = await gardeClip(b.dataset.rec, v); if (!ok) alert('La voix n\'a pas pu être gardée dans le téléphone.'); parents(); $('.parents').scrollTop = y; if (clips[b.dataset.rec]) joue(clips[b.dataset.rec].url); });
   $$('[data-lit]').forEach(b => b.onclick = () => { silence(); joue(clips[b.dataset.lit].url); });
   $$('[data-sup]').forEach(b => b.onclick = async () => { const y = $('.parents').scrollTop; await gardeClip(b.dataset.sup, null); parents(); $('.parents').scrollTop = y; });
   $('#raz').onclick = () => { if (confirm('Effacer toute la progression ? Vos voix sont gardées.')) { D = Object.assign(vide(), { prenom:D.prenom, essai:D.essai }); sauver(); parents(); } };
-  $('#exp').onclick = async () => { const f = new File([copie()], 'ile-aux-sons-' + jour() + '.json', { type:'application/json' }); try { if (navigator.canShare && navigator.canShare({ files:[f] })) return await navigator.share({ files:[f] }); } catch(e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); };
-  $('#imp').onclick = () => $('#fic').click(); $('#fic').onchange = async e => { const f = e.target.files[0]; if (!f || !confirm('Remplacer la progression de ce téléphone par cette copie ?')) return; alert(await reprend(await f.text()) ? 'C\'est repris.' : 'Ce fichier n\'est pas une copie de l\'île aux sons.'); parents(); };
+  $('#exp').onclick = async () => { const f = new File([copie()], 'jeux-de-poche-' + jour() + '.json', { type:'application/json' }); try { if (navigator.canShare && navigator.canShare({ files:[f] })) return await navigator.share({ files:[f] }); } catch(e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); };
+  $('#imp').onclick = () => $('#fic').click(); $('#fic').onchange = async e => { const f = e.target.files[0]; if (!f || !confirm('Remplacer la progression de ce téléphone par cette copie ?')) return; alert(await reprend(await f.text()) ? 'C\'est repris.' : 'Ce fichier n\'est pas une copie des Jeux de poche.'); parents(); };
 }
 function copie(){ const v = {}; for (const k in clips) { let s = ''; new Uint8Array(clips[k].data).forEach(o => s += String.fromCharCode(o)); v[k] = { type:clips[k].type, b64:btoa(s) }; } return JSON.stringify({ appli:CLE, d:D, voix:v }); }
 async function reprend(txt){ try { const o = JSON.parse(txt); if (o.appli !== CLE || !o.d) return false; const v = Object.entries(o.voix || {}).filter(([k]) => CLIPS.some(c => c[0] === k)).map(([k, x]) => [k, { type:/^audio\//.test(x.type) ? x.type : 'audio/mp4', data:Uint8Array.from(atob(x.b64), c => c.charCodeAt(0)).buffer }]); D = Object.assign(vide(), o.d); D.prenom = String(D.prenom || '').slice(0, 20); sauver(); for (const [k, x] of v) await gardeClip(k, x); return true; } catch(_) { return false; } }
@@ -217,7 +226,7 @@ function essai(){
   silence(); const ios = (navigator.userAgent.match(/(?:OS |Version\/)([\d_.]+)/) || [])[1] || '?', pose = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), R = {};
   const E = [['bip', 'Sons du jeu', 'Vous devez entendre trois notes.'], ['voix', 'Voix du téléphone', 'Vous devez entendre « Bonjour ».'], ['micro', 'Micro', 'Touchez, parlez 3 secondes, puis écoutez-vous.'], ['muet', 'Mode silencieux', 'Mettez l\'iPhone en silencieux, puis touchez : notes, puis voix.'], ['retour', 'Retour dans l\'appli', 'Quittez l\'appli, revenez, puis touchez.']];
   app.innerHTML = `<div class="haut"><button class="rond" id="x">⬅️</button><div class="titre">Essai</div></div><div class="parents"><p>${pose ? 'Ouvert depuis l\'icône.' : '<b>Ouvert dans Safari :</b> refaites l\'essai depuis l\'icône.'}</p>${E.map(([k, n, a]) => `<h3>${n}</h3><p>${a}</p><button data-e="${k}">Essayer</button><button class="clair" data-r="${k}" data-v="oui">Ça marche</button><button class="clair" data-r="${k}" data-v="NON">Non</button> <span id="r-${k}"></span>`).join('')}<h3>Résultat</h3><p id="res" style="user-select:text;-webkit-user-select:text"></p><button id="cop">Copier le résultat</button></div>`;
-  const maj = () => { D.essai = `Île aux sons v${VERSION}, iOS ${ios.replace(/_/g, '.')}, icône ${pose ? 'oui' : 'non'}` + E.map(e => `, ${e[0]} ${R[e[0]] || '?'}`).join('') + (R.err ? ' (' + R.err + ')' : ''); $('#res').textContent = D.essai; if (Object.keys(R).length) sauver(); }; const av = D.essai; maj(); if (!Object.keys(R).length) D.essai = av;
+  const maj = () => { D.essai = `Jeux de poche v${VERSION}, iOS ${ios.replace(/_/g, '.')}, icône ${pose ? 'oui' : 'non'}` + E.map(e => `, ${e[0]} ${R[e[0]] || '?'}`).join('') + (R.err ? ' (' + R.err + ')' : ''); $('#res').textContent = D.essai; if (Object.keys(R).length) sauver(); }; const av = D.essai; maj(); if (!Object.keys(R).length) D.essai = av;
   const notes = () => [523, 659, 784].forEach((f, i) => bip(f, .35, i * .25));
   const F = { bip:notes, voix:() => synthese('Bonjour ! La voix marche bien.'), muet:async () => { notes(); await attends(1100); await synthese('Bonjour ! La voix marche bien.'); }, retour:async () => { notes(); await attends(1100); await synthese('Me revoilà !'); }, micro:async b => { const n = tour; b.textContent = 'Parlez…'; const v = await enregistre(3000); b.textContent = 'Essayer'; if (n !== tour) return; if (!v) { R.err = enregistre.erreur || 'vide'; R.micro = 'NON'; $('#r-micro').textContent = '❌ ' + R.err; return maj(); } const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); await joue(u); URL.revokeObjectURL(u); } };
   $$('[data-e]').forEach(b => b.onclick = () => { silence(); F[b.dataset.e](b); }); $$('[data-r]').forEach(b => b.onclick = () => { R[b.dataset.r] = b.dataset.v; $('#r-' + b.dataset.r).textContent = b.dataset.v === 'oui' ? '✅' : '❌'; maj(); });
