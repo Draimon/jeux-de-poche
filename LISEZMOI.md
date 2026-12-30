@@ -21,3 +21,11 @@ Le « chant » des lettres (clés `chant:a`…) est fabriqué par `chants.py` ; 
 Six marches (CMARCHES) : compter en touchant, dire le chiffre, donner, coup d'oeil, plus / moins / après, additions. Nombres jusqu'à 3, puis 5, 10, 20 (`cchoix`) quand 70 % du palier est su. Monte avec 8 sur 10, comme Parler. Sans micro, elle touche le chiffre.
 Voix des nombres : `nombres.py` ; reconnaissance : groupe `n` (n0 à n20) de `donnees_listes3.py`.
 Mesure du 29/12/2026 (version 10), par essai, voix de synthèse jamais entendues : lettres 96 %, syllabes 97 %, mots 98 à 100 %, nombres 98 % ; mauvaises réponses acceptées : 5 à 10 %, 16 % pour les syllabes. Toujours contrôler aussi avec la voix douce du jeu (ligne « voix douce ») : c'est elle qui a révélé le mauvais découpage. Pas encore mesuré avec une voix d'enfant.
+
+## Version 11 : tout au doigt, le micro à part
+Elle se lassait du micro (bonnes réponses refusées). Lire, Lettres, Écrire et Compter se jouent au doigt ; seul le jeu Micro (lettres, chiffres, compter) écoute, et il rejoue toujours sa voix (`rejoue`) avant la réponse.
+- Lettres (LMARCHES) : trouver la lettre, accrocher deux lettres, fabriquer un mot, lire un mot, sons à deux lettres, phrases.
+- Écrire (EMARCHES) : majuscules, minuscules, sur les lignes, toute seule, des mots (prénom d'abord). Tracés dans MAJ et MIN, joués par `feuille`. « Toute seule » : `ressemble` compare le dessin à tout l'alphabet, réglage indulgent.
+- Félicitations des parents (CLIPS, espace Parents) : une fois sur deux, gardées dans le téléphone.
+- SEUIL du micro abaissé de .05 à .008 : accepter plutôt que refuser à tort.
+- Test : `jeux-de-poche-outils/robot.js` joue toutes les marches au doigt.

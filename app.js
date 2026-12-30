@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 10, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 11, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -20,11 +20,9 @@ const MOTS = {
   dent:['🦷',['dent'],'an',''], éléphant:['🐘',['é','lé','phant'],'an',''], serpent:['🐍',['ser','pent'],'an','s'],
   maison:['🏠',['mai','son'],'','m'], avion:['✈️',['a','vion'],'','a'], ananas:['🍍',['a','na','na'],'','a'], abeille:['🐝',null,'','a'], soleil:['☀️',['so','leil'],'','s'], lune:['🌙',null,'','l'], canapé:['🛋️',['ca','na','pé'],'',''], nez:['👃',['nez'],'',''], île:['🏝️',null,'','i'], orange:['🍊',null,'','']
 };
-// lettre : [son de secours pour la voix de synthèse, mot repère, traits à suivre du doigt dans un carré 100 x 100]
+// lettre : [son de secours pour la voix de synthèse, mot repère]
 const LETTRES = {
-  a:['a','avion',[[[50,10],[20,90]],[[50,10],[80,90]],[[31,62],[69,62]]]], i:['i','île',[[[50,10],[50,90]]]],
-  o:['o','orange',[Array.from({ length:25 }, (_, k) => [50 - Math.sin(k / 24 * 6.283) * 36, 50 - Math.cos(k / 24 * 6.283) * 40])]],
-  m:['meu','moto',[[[18,90],[18,10],[50,58],[82,10],[82,90]]]], s:['seu','soleil',[[[76,22],[62,12],[45,10],[29,17],[24,31],[34,44],[52,51],[69,59],[77,72],[69,85],[52,90],[35,88],[22,77]]]], l:['leu','lune',[[[28,10],[28,90],[76,90]]]]
+  a:['a','avion'], i:['i','île'], o:['o','orange'], m:['meu','moto'], s:['seu','soleil'], l:['leu','lune']
 };
 const ILES = [
   { n:'L\'île des oreilles', e:'👂', c:'#ffcf8a', l:[
@@ -46,10 +44,10 @@ const TOUSLUS = { ...LUS, ...LUS2, ...LUS3 };
 const PHR = [['Papa a un vélo.','👨🚲'], ['Le chat a vu la lune.','🐱🌙'], ['Maman a une salade.','👩🥗'], ['Le lama a un ballon.','🦙🎈'], ['Le mouton a vu le loup.','🐑🐺'], ['Le cochon a une moto.','🐷🏍️'], ['Le hibou a un chou.','🦉🥬'], ['Le roi a un lama.','🤴🦙'], ['Maman a une tulipe.','👩🌷'], ['Le pirate a un chat.','🏴‍☠️🐱'], ['Papa a vu un poisson.','👨🐟'], ['Le loup a une robe.','🐺👗']];
 const NOMS = { a:'a', b:'bé', c:'cé', d:'dé', e:'e', f:'effe', g:'gé', h:'ache', i:'i', j:'ji', k:'ka', l:'elle', m:'aime', n:'haine', o:'o', p:'pé', q:'ku', r:'erre', s:'esse', t:'té', u:'u', v:'vé', w:'double vé', x:'ixe', y:'i grec', z:'zède' };
 const CADEAUX = ['🦄','🐬','🦋','🐙','🦊','🐧','🌈','🚀','🐢','🦜','🍭','👑','🐳','🦁','🎠','🐨','🐞'];
-const CLIPS = [ ...Object.keys(LETTRES).map(l => ['son:' + l, 'Le son ' + l.toUpperCase(), { a:'« aaa »', i:'« iii »', o:'« ooo »', m:'« mmmm », pas « ème »', s:'« ssss », pas « esse »', l:'« llll », pas « elle »' }[l]]), ['bravo1','Bravo 1','par exemple « Bravo ! »'], ['bravo2','Bravo 2','par exemple « Super, ma chérie ! »'], ['presque','Encouragement','par exemple « Presque ! Écoute encore. »'] ];
+const CLIPS = [['bravo1','Félicitation 1','par exemple « Bravo ma chérie ! »'], ['bravo2','Félicitation 2','par exemple « Super, tu es trop forte ! »'], ['bravo3','Félicitation 3','par exemple « Je suis fier de toi ! »'], ['bravo4','Félicitation 4','par exemple « Waouh, génial ! »'], ['presque','Encouragement 1','par exemple « Presque ! Essaie encore. »'], ['presque2','Encouragement 2','par exemple « Tu vas y arriver ! »']];
 
 // ---------- Mémoire du téléphone ----------
-const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, mesBravos:0, tel:0, marche:0, suite:[], cmarche:0, csuite:[], ouies:[] });
+const CLE = 'ile-aux-sons' /* ancien nom, gardé : c'est là que sont la progression et les voix */, vide = () => ({ prenom:'', faits:{}, items:{}, jours:{}, essai:'', voix:'', demo:0, tel:0, lmarche:-1, lsuite:[], emarche:0, esuite:[], marche:0, suite:[], cmarche:0, csuite:[], ouies:[] });
 let D = vide(); try { D = Object.assign(vide(), JSON.parse(localStorage.getItem(CLE) || '{}')); } catch(_){}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch(_){} };
 const clips = {}; let base = null;
@@ -76,7 +74,7 @@ const choisitVoix = () => { try { VOIX = speechSynthesis.getVoices().filter(x =>
 choisitVoix(); try { speechSynthesis.onvoiceschanged = choisitVoix; } catch(_){}
 // Voix douce : phrases enregistrées à l'avance (voix-douce.bin, fabriqué par jeux-de-poche-outils/phrases.py). Jamais le prénom : il n'est que dans le téléphone.
 const DOUCE = {}, sansNom = t => D.prenom ? t.split(' ' + D.prenom).join('') : t;
-async function chargeDouce(){ for (let e = 0; e < 3; e++) { try { const rep = await fetch('voix-douce.bin?v=3'); if (!rep.ok) throw 0; const b = await rep.arrayBuffer(), n = new DataView(b).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const t in x) DOUCE[t] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + x[t][0], x[t][1])], { type:'audio/mp4' })); return; } catch(_) { await new Promise(r => setTimeout(r, 2000)); } } }
+async function chargeDouce(){ for (let e = 0; e < 3; e++) { try { const rep = await fetch('voix-douce.bin?v=4'); if (!rep.ok) throw 0; const b = await rep.arrayBuffer(), n = new DataView(b).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); for (const t in x) DOUCE[t] = URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + x[t][0], x[t][1])], { type:'audio/mp4' })); return; } catch(_) { await new Promise(r => setTimeout(r, 2000)); } } }
 let phrase = null;                               // gardée en variable : sinon iOS peut l'oublier et ne jamais signaler la fin
 function synthese(txt, lent = .9, tel = D.tel){ if (!tel && !window.__vite && DOUCE[sansNom(txt)]) return joue(DOUCE[sansNom(txt)]); return new Promise(r => { if (window.__vite) return r(); let f = 0; const fin = () => { if (!f) { f = 1; clearTimeout(m); r(); } }, m = setTimeout(fin, 1800 + txt.length * 120); try { phrase = new SpeechSynthesisUtterance(txt); phrase.lang = 'fr-FR'; if (voix) phrase.voice = voix; phrase.rate = lent; phrase.onend = phrase.onerror = fin; speechSynthesis.speak(phrase); } catch(_) { fin(); } }); }
 const dis = async (txt, cle, lent) => { const n = tour; if (cle && clips[cle]) await joue(clips[cle].url); else await synthese(txt, lent); return n === tour; };   // faux si l'écran a changé
@@ -85,11 +83,14 @@ function silence(){ tour++; try { speechSynthesis.cancel(); } catch(_){} try { l
 const BRAVOS = ['Bravo !', 'Super !', 'Génial !', 'Oui, c\'est ça !', 'Magnifique !', 'Youpi !', 'Quel talent !', 'Waouh !', 'Bien joué !', 'Tu y arrives très bien !'], ENCORE = ['Presque ! Écoute encore.', 'Pas tout à fait. Écoute bien !', 'Oh, presque ! On réessaie ?', 'Tu y es presque. Écoute !'];
 let dernier = '';
 const varie = l => dernier = hasard(l.filter(x => x !== dernier));                      // jamais deux fois la même phrase de suite
-const bravo = () => { const t = varie(BRAVOS); return dis(D.prenom && Math.random() < .25 ? 'Bravo ' + D.prenom + ' !' : t, '', 1); };
-const presque = () => dis(varie(ENCORE));
+// une fois sur deux, c'est la voix enregistrée par les parents (s'il y en a une)
+const aMoi = { bravo:Math.random() < .5, presque:Math.random() < .5 }; let dernierClip = '';
+function parent(g){ const l = CLIPS.map(c => c[0]).filter(k => k.startsWith(g) && clips[k]); if (!l.length) return ''; aMoi[g] = !aMoi[g]; if (!aMoi[g]) return ''; return dernierClip = hasard(l.length > 1 ? l.filter(k => k !== dernierClip) : l); }
+const bravo = () => { const k = parent('bravo'); if (k) return dis('', k); const t = varie(BRAVOS); return dis(D.prenom && Math.random() < .25 ? 'Bravo ' + D.prenom + ' !' : t, '', 1); };
+const presque = () => { const k = parent('presque'); return k ? dis('', k) : dis(varie(ENCORE)); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { compteTemps(); coupeMicro(); try { speechSynthesis.cancel(); lecteur.pause(); } catch(_){} if (finSon) finSon(); } else { debut = Date.now(); if ($('#maj')) miseAJour(); } });
 
-// ---------- Micro : enregistrer puis réécouter, jamais noter ----------
+// ---------- Micro : le jeu Micro et les félicitations des parents ----------
 let flux = null, enreg = null, micMort = false;
 function coupeMicro(){ if (enreg && enreg.state !== 'inactive') try { enreg.stop(); } catch(_){} if (flux) flux.getTracks().forEach(t => t.stop()); flux = null; }
 async function enregistre(ms){   // rend { data, type } ou null ; le micro est toujours coupé avant la réécoute (sinon l'iPhone baisse le son)
@@ -102,7 +103,13 @@ async function enregistre(ms){   // rend { data, type } ou null ; le micro est t
   } catch(e) { enregistre.erreur = e.name || 'erreur'; coupeMicro(); return null; }
 }
 
-const SEUIL = .05;   // question fermée : on accepte dès que c'est plausible, mieux vaut un bravo de trop qu'un refus à tort
+// elle aime s'entendre avant la réponse : on rejoue sa voix, sans les blancs et assez fort
+async function rejoue(v){ const mi = $('.micro'); if (mi) { mi.classList.remove('rec'); mi.textContent = '🔊'; } let b; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); b = await ac.decodeAudioData(v.data.slice(0)); } catch(_) { return; }
+  const d = b.getChannelData(0), sr = b.sampleRate, p = Math.floor(sr / 50), t0 = Math.floor(sr * .12), e = []; for (let i = t0; i + p < d.length; i += p) { let x = 0; for (let j = 0; j < p; j++) x += d[i + j] * d[i + j]; e.push(Math.sqrt(x / p)); }
+  const m = Math.max(0, ...e); if (m < .012) return; const on = e.map(x => x > Math.max(.006, m / 14)), a = Math.max(t0, t0 + (on.indexOf(true) - 8) * p), z = Math.min(d.length, t0 + (on.lastIndexOf(true) + 10) * p), n = z - a; let fort = 0; for (let i = a; i < z; i++) fort = Math.max(fort, Math.abs(d[i])); const g = Math.min(12, .9 / fort);
+  const w = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, x) => [...x].forEach((c, i) => w.setUint8(o + i, c.charCodeAt(0))); t(0, 'RIFF'); w.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, sr, true); w.setUint32(28, sr * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true); t(36, 'data'); w.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) w.setInt16(44 + i * 2, d[a + i] * g * 32767, true); const u = URL.createObjectURL(new Blob([w.buffer], { type:'audio/wav' })); await joue(u); URL.revokeObjectURL(u); await attends(250); }
+const SEUIL = .008;   // question fermée : on accepte dès que c'est plausible, mieux vaut un bravo de trop qu'un refus à tort
 async function comprend(v, attendu, m){ let b; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); b = await ac.decodeAudioData(v.data.slice(0)); } catch(_) { return { voix:true, bien:true }; }
   const d = b.getChannelData(0), p = Math.floor(b.sampleRate / 50); let fort = 0; for (let i = 0; i + p < d.length; i += p) { let e = 0; for (let j = 0; j < p; j++) e += d[i + j] * d[i + j]; fort = Math.max(fort, Math.sqrt(e / p)); } if (fort < .012) return { voix:false };
   const debutMic = Math.floor(b.sampleRate * .12), o = Oreille.entend(d.subarray(debutMic), b.sampleRate, attendu, GROUPES[m] || m); if (!o) return { voix:true, bien:true };   // sans le petit bruit d'ouverture du micro ; oreille pas chargée : on la croit
@@ -147,7 +154,7 @@ function premiere(){
   $('#ok').onclick = () => { D.prenom = $('#p').value.trim(); D.essai = D.essai || 'à faire'; sauver(); parents(); };
 }
 // Menu des jeux : pour en ajouter un, une ligne dans JEUX_MENU
-const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Parler', e:'🎤', c:'#f7b6c8', f:() => parler() }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:() => compter() }];
+const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Lettres', e:'🔤', c:'#f7b6c8', f:() => lettres() }, { n:'Écrire', e:'✏️', c:'#c9c3f3', f:() => ecrire() }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:() => compter() }, { n:'Micro', e:'🎤', c:'#ffb3a0', f:() => micro() }];
 function porte(){   // un simple toucher, puis un calcul : pas d'appui long, peu fiable et invisible sur iPhone
   silence(); const x = 6 + Math.floor(Math.random() * 4), y = 5 + Math.floor(Math.random() * 4), t = x + y;
   app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Pour les parents</div></div><div class="scene"><div class="titre" style="flex:none;font-size:44px">${x} + ${y} = ?</div><div class="choix">${melange([t, t - 2, t + 1, t + 3]).map(n => `<button class="carte" data-n="${n}" style="font-size:46px">${n}</button>`).join('')}</div></div>`;
@@ -162,7 +169,7 @@ async function miseAJour(demande){   // seule au menu ; avec le bouton, dit touj
 }
 function menu(salut){
   silence(); enLecon = false;
-  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div></div><div class="scene">${MASCOTTE}<div class="choix">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div><div class="bas"><button id="roue">⚙️ Parents</button><button id="maj">Version ${VERSION} · Mettre à jour</button></div></div>`;
+  app.innerHTML = `<div class="haut"><div class="titre">${echappe(D.prenom || 'Jeux de poche')}</div></div><div class="scene">${MASCOTTE}<div class="choix menu">${JEUX_MENU.map((J, i) => `<button class="carte jeu" data-m="${i}" style="background:${J.c}${J.f ? '' : ';opacity:.5'}"><span>${J.e}</span><b>${J.n}${J.f ? '' : ' 🔒'}</b></button>`).join('')}</div><div class="bas"><button id="roue">⚙️ Parents</button><button id="maj">Version ${VERSION} · Mettre à jour</button></div></div>`;
   $$('[data-m]').forEach(b => b.onclick = () => { const J = JEUX_MENU[+b.dataset.m]; if (J.f) J.f(); else { silence(); bip(220, .2); synthese('Ce jeu arrive bientôt !'); } });
   $('#roue').onclick = porte;
   if (salut) dis(`Bonjour ${D.prenom} ! À quoi on joue ?`);
@@ -178,7 +185,7 @@ function accueil(salut){
 }
 function album(){ silence(); const n = Object.keys(D.faits).length; app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Mes cadeaux</div></div><div class="scene"><div class="choix" style="gap:14px">${CADEAUX.map((c, i) => `<div class="carte" style="width:20vw;max-width:96px;height:20vw;max-height:96px;font-size:min(12vw,54px);${i < n ? '' : 'filter:brightness(0);opacity:.2'}">${c}</div>`).join('')}</div></div>`; $('#x').onclick = () => accueil(); }
 
-// ---------- Parler : elle voit une lettre et la dit. Les lettres de son prénom d'abord, puis de nouvelles petit à petit ----------
+// ---------- Micro, les lettres : elle voit une lettre et la dit. Les lettres de son prénom d'abord, puis de nouvelles petit à petit ----------
 function lettresAParler(){ const p = D.prenom.normalize('NFD').toLowerCase().replace(/[^a-z]/g, ''), sues = Object.keys(D.items).filter(k => k.startsWith('dit:') && D.items[k].b >= 2).length; return [...new Set([...p, ...'aiomsl', ...[...'eturnpdbvfjcgkhqzwxy'].slice(0, 2 + sues)])]; }
 const MARCHES = ['Lettres', 'Syllabes à répéter', 'Syllabes à lire', 'Mots à lire', 'Plus de mots', 'Sons à deux lettres', 'Petites phrases'], GROUPES = ['l', 's', 's', 'w', 'w2', 'w3'], CLEM = ['dit:', 'rep:', 'dit:', 'mot:', 'mot2:', 'duo:', 'phr:'], MONTE = ['', 'Tu connais bien tes lettres ! On passe aux syllabes.', 'Tu répètes très bien ! Maintenant, on va lire des syllabes.', 'Tu sais lire des syllabes ! On essaie des mots ?', 'Tu lis déjà des mots ! En voilà de nouveaux.', 'Bravo ! Maintenant, on apprend les lettres qui se mettent ensemble pour faire un nouveau son.', 'Tu lis très bien ! On essaie des petites phrases ?'];
 const solides = p => Object.keys(D.items).filter(k => k.startsWith(p) && D.items[k].b >= 2).length;
@@ -189,17 +196,88 @@ function choixMarche(m){   // ce qu'on peut demander sur cette marche : de plus 
 }
 function parler(){ silence(); micMort = false; enLecon = true; debut = Date.now(); const q = [], deja = [];
   for (let k = 0; k < 6; k++) { const M = D.marche, m = M && k === 1 ? M - 1 : M && k === 4 ? (M < 4 ? 0 : 2 + Math.floor(Math.random() * (M - 2))) : M, x = pioche(choixMarche(m), c => CLEM[m] + c, deja); deja.push(x); q.push({ t:m === 6 ? 'phrase' : 'dit', x, m }); }   // deux questions de révision par partie
-  L = { i:0, j:0, def:{ libre:1 }, q, k:0, vus:[] }; suite(); }
+  L = { i:0, j:0, def:{ libre:1, retour:micro }, q, k:0, vus:[] }; suite(); }
 // elle monte avec 8 bonnes réponses sur les 10 dernières et 5 choses vraiment sues ; elle redescend, sans qu'on le lui dise, si presque rien ne passe
 function avance(m, bien){ if (!L.def.libre || m !== D.marche) return; D.suite.push(bien ? 1 : 0); D.suite = D.suite.slice(-10); const b = D.suite.reduce((a, x) => a + x, 0); if (b >= 8 && D.marche < 6 && choixMarche(m).filter(x => (D.items[CLEM[m] + x] || { b:0 }).b >= 2).length >= 5) { D.marche++; D.suite = []; L.monte = MONTE[D.marche]; } else if (D.suite.length >= 8 && b <= 2 && D.marche) { D.marche--; D.suite = []; } sauver(); }
 
-// ---------- Compter : même escalier que Parler. Les nombres vont jusqu'à 3, puis 5, 10, 20, à mesure qu'ils sont sus ----------
+// Jeu Micro : le seul où elle parle. Trois choix, et elle s'entend toujours avant la réponse
+function micro(){ silence(); enLecon = false; const T = [['🔤', 'Lettres', '#f7b6c8', parler], ['🔢', 'Chiffres', '#a9e6c0', () => auCompte('mchiffre', 'mch:')], ['🍓', 'Compter', '#ffcf8a', () => auCompte('mcompte', 'mco:')]];
+  app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Micro</div></div><div class="scene">${MASCOTTE}<div class="choix">${T.map(([e, n, c], i) => `<button class="carte jeu" data-t="${i}" style="background:${c}"><span>${e}</span><b>${n}</b></button>`).join('')}</div></div>`;
+  $('#x').onclick = () => menu(); $$('[data-t]').forEach(b => b.onclick = () => T[+b.dataset.t][3]()); }
+function auCompte(t, p){ silence(); micMort = false; enLecon = true; debut = Date.now(); let l = []; for (const n of t === 'mcompte' ? [3, 5, 10] : [3, 5, 10, 20]) { l = Array.from({ length:n }, (_, i) => i + 1); if (l.filter(x => csu(p + x)).length < Math.ceil(n * .7)) break; }
+  const q = []; let av = []; for (let k = 0; k < 6; k++) { const x = pioche(l, x => p + x, av); av = [...av, x].slice(l.length > 3 ? -3 : -1); q.push({ t, x }); } L = { i:0, j:0, def:{ libre:1, retour:micro }, q, k:0, vus:[] }; suite(); }
+
+// ---------- Lettres : tout au doigt. Trouver, accrocher, fabriquer, lire, sons à deux lettres, phrases ----------
+const LMARCHES = ['Trouver la lettre', 'Accrocher deux lettres', 'Fabriquer un mot', 'Lire un mot', 'Sons à deux lettres', 'Petites phrases'], LCLE = ['let:', 's:', 'fab:', 'lir:', 'son2:', 'phi:'];
+const LMONTE = ['', 'Tu connais bien tes lettres ! On passe aux syllabes.', 'Tu sais lire des syllabes ! Maintenant, on fabrique des mots.', 'Tu fabriques bien les mots ! Maintenant, on va les lire.', 'Bravo ! Maintenant, on apprend les lettres qui se mettent ensemble pour faire un nouveau son.', 'Tu lis très bien ! On essaie des petites phrases ?'];
+const FACILES = 'papa lama moto domino vélo tomate banane salade tulipe pirate lavabo cabane patate café robe lune tutu école'.split(' ');   // mots dont le dessin est sans ambiguïté
+const solide = k => (D.items[k] || { b:0 }).b >= 2, combien = p => Object.keys(D.items).filter(k => k.startsWith(p) && solide(k)).length;
+const nue = c => c.normalize('NFD')[0].toLowerCase(), prenomLettres = () => [...new Set([...D.prenom.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')])];
+function lchoix(m){
+  if (m === 0) return [...new Set([...prenomLettres(), ...'aiomsl', ...[...'eturnpdbvfjcgkhqzwxy'].slice(0, 2 + combien('let:'))])];
+  if (m === 1) return ['ma','mi','mo','sa','si','so','la','li','lo','pa','pi','po','ta','ti','to'].slice(0, combien('s:') >= 5 ? 15 : 9);
+  if (m === 2) return FACILES.filter(x => TOUSLUS[x][0].length > 1).slice(0, 5 + combien('fab:') * 2); if (m === 3) return FACILES.slice(0, 5 + combien('lir:') * 2);
+  if (m === 4) return [...SONS2, ...Object.keys(LUS3).slice(0, combien('son2:') * 2)]; return PHR.map((_, i) => i).slice(0, 5 + combien('phi:') * 2); }
+function lettres(){ silence(); enLecon = true; debut = Date.now(); const q = [], deja = [], M = D.lmarche;
+  for (let k = 0; k < 6; k++) { const m = M && k === 1 ? M - 1 : M && k === 4 ? Math.floor(Math.random() * M) : M, x = pioche(lchoix(m), c => LCLE[m] + c, deja); deja.push(x);
+    if (m === 1 && LETTRES[x[0]] && !solide('s:' + x)) q.push({ t:'fusion', x }); q.push({ t:m === 4 ? (LUS3[x] ? 'image' : 'duo') : ['trouve', 'lis', 'fabrique', 'image', '', 'phrase2'][m], x, m }); }
+  L = { i:0, j:0, def:{ libre:1, sy:lchoix(1) }, q, k:0, vus:[] }; suite(); }
+if (D.lmarche < 0) { D.lmarche = [0, 1, 1, 2, 3, 4, 5][D.marche] || 0; sauver(); }   // reprend là où elle en était au micro
+// commun à Lettres et Écrire : elle monte avec 8 réussites sur 10 et assez de choses sues ; elle redescend, sans qu'on le lui dise, si presque rien ne passe
+function monte(j, m, bien){ const c = j + 'marche', s = j + 'suite', K = j === 'l' ? LCLE : ECLE, T = j === 'l' ? LMONTE : EMONTE; if (m !== D[c]) return; D[s].push(bien ? 1 : 0); D[s] = D[s].slice(-10); const b = D[s].reduce((a, x) => a + x, 0);
+  if (b >= 8 && m < K.length - 1 && combien(K[m]) >= (j === 'l' ? 5 : 6)) { D[c]++; D[s] = []; L.monte = T[D[c]]; } else if (D[s].length >= 8 && b <= 2 && m) { D[c]--; D[s] = []; } sauver(); }
+
+// ---------- Écrire : majuscules, minuscules, sur les lignes, toute seule, des mots ----------
+const EMARCHES = ['Majuscules', 'Minuscules', 'Sur les lignes', 'Toute seule', 'Des mots'], ECLE = ['maj:', 'min:', 'lig:', 'seul:', 'ecr:'], EMONTE = ['', 'Tu écris bien les grandes lettres ! Maintenant, les petites.', 'Bravo ! Maintenant, on écrit sur les lignes, comme à l\'école.', 'Tu écris très bien ! Maintenant, tu vas écrire toute seule.', 'Tu écris comme une grande ! Maintenant, on écrit des mots.'];
+// tracés dans un carré 100 x 100, un trait par « | ». Point : x,y. Arc : a cx,cy,rx,ry,angle de départ,angle d'arrivée (0 = droite, 90 = bas)
+const MAJ = { a:'50,10 20,90|50,10 80,90|31,62 69,62', b:'28,10 28,90|28,10 48,10 a48,29,20,19,-90,90 28,48 50,48 a50,69,22,21,-90,90 28,90', c:'a54,50,32,40,-45,-315', d:'26,10 26,90|26,10 44,10 a44,50,34,40,-90,90 26,90', e:'30,10 30,90|30,10 74,10|30,50 66,50|30,90 74,90', f:'30,10 30,90|30,10 74,10|30,50 66,50', g:'a54,50,32,40,-45,-360 60,50', h:'24,10 24,90|76,10 76,90|24,50 76,50', i:'50,10 50,90', j:'62,10 62,72 a44,72,18,18,0,150', k:'28,10 28,90|74,10 28,54|42,41 76,90', l:'28,10 28,90 76,90', m:'18,90 18,10 50,58 82,10 82,90', n:'24,90 24,10 76,90 76,10', o:'a50,50,36,40,-90,-450', p:'30,10 30,90|30,10 50,10 a50,31,23,21,-90,90 30,52', q:'a50,50,36,40,-90,-450|58,66 84,94', r:'30,10 30,90|30,10 50,10 a50,31,23,21,-90,90 30,52|46,52 76,90', s:'a50,30,24,20,-30,-270 a50,70,25,20,-90,150', t:'50,10 50,90|18,10 82,10', u:'24,10 24,62 a50,62,26,28,180,0 76,10', v:'20,10 50,90 80,10', w:'12,10 31,90 50,30 69,90 88,10', x:'22,10 78,90|78,10 22,90', y:'22,10 50,48|78,10 50,48 50,90', z:'24,10 76,10 24,90 76,90' };
+// petites lettres d'imprimerie posées sur leurs lignes : haut 12, corps 42 à 72, bas 98
+const MIN = { a:'a48,57,16,15,0,-360|64,42 64,72', b:'34,12 34,72|a50,57,16,15,180,540', c:'a52,57,17,15,-45,-315', d:'a48,57,16,15,0,-360|64,12 64,72', e:'34,57 66,57 a50,57,16,15,0,-310', f:'a60,24,12,12,-20,-180 48,72|36,42 62,42', g:'a48,57,16,15,0,-360|64,42 64,84 a50,84,14,13,0,140', h:'34,12 34,72|34,57 a49,57,15,15,180,360 64,72', i:'50,42 50,72|50,26 50,29', j:'54,42 54,84 a42,84,12,13,0,130|54,26 54,29', k:'36,12 36,72|62,42 36,60|45,54 64,72', l:'50,12 50,72', m:'22,42 22,72|22,56 a36,56,14,14,180,360 50,72|50,56 a64,56,14,14,180,360 78,72', n:'34,42 34,72|34,57 a49,57,15,15,180,360 64,72', o:'a50,57,17,15,-90,-450', p:'34,42 34,98|a50,57,16,15,180,540', q:'a48,57,16,15,0,-360|64,42 64,98', r:'40,42 40,72|40,57 a54,57,14,15,180,300', s:'a50,49.5,13,7.5,-30,-270 a50,64.5,14,7.5,-90,150', t:'48,22 48,63 a57,63,9,9,180,60|34,42 62,42', u:'34,42 34,57 a49,57,15,15,180,0 64,42|64,42 64,72', v:'34,42 50,72 66,42', w:'24,42 37,72 50,46 63,72 76,42', x:'35,42 65,72|65,42 35,72', y:'34,42 50,72|66,42 42,98', z:'36,42 64,42 36,72 64,72' };
+// échauffements : [départ, arrivée, chemin]
+const CHEMINS = [['🐝', '🌸', '10,50 90,50'], ['🍎', '🧺', '50,10 50,88'], ['🐸', '🪷', 'a23,58,14,30,180,360 a51,58,14,30,180,360 a79,58,14,30,180,360'], ['🐟', '🐚', 'a22,50,14,20,180,360 a50,50,14,20,180,0 a78,50,14,20,180,360'], ['🐐', '⛰️', '8,80 28,25 48,80 68,25 90,80'], ['🐌', '🥬', 'a50,50,8,8,180,360 a46,50,12,12,0,180 a50,50,16,16,180,360 a46,50,20,20,0,180 a50,50,24,24,180,360 a46,50,28,28,0,180 a50,50,32,32,180,360']];
+const lisTrait = t => { const o = []; t.trim().split(' ').forEach(m => { if (m[0] !== 'a') return o.push(m.split(',').map(Number)); const [cx, cy, rx, ry, d, f] = m.slice(1).split(',').map(Number), n = Math.max(6, Math.ceil(Math.abs(f - d) * Math.PI / 180 * Math.max(rx, ry) / 4)); for (let i = 0; i <= n; i++) { const a = (d + (f - d) * i / n) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } }); return o; };
+const pas4 = p => { const o = [p[0]]; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .3) continue; const n = Math.max(1, Math.round(l / 4)); for (let j = 1; j <= n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } return o; };
+function traits(c, lignes){   // lettre avec sa casse et son accent ; sur les lignes, ou agrandie pour remplir la feuille
+  const g = c !== c.toLowerCase(), acc = c.normalize('NFD')[1]; let t = (g ? MAJ : MIN)[nue(c)].split('|').map(lisTrait);
+  if (acc) { const A = { '\u0301':'44,30 58,20', '\u0300':'42,20 56,30', '\u0302':'40,32 50,20 60,32', '\u0308':'42,26 42,29|58,26 58,29' }[acc]; if (nue(c) === 'i') t = t.slice(0, 1); if (g) t = t.map(p => p.map(([x, y]) => [x, 26 + (y - 10) * .8])); if (A) t.push(...A.split('|').map(lisTrait).map(p => g ? p.map(([x, y]) => [x + 2, y - 13]) : p)); }
+  if (lignes) { if (g) t = t.map(p => p.map(([x, y]) => [50 + (x - 50) * .75, 12 + (y - 10) * .75])); }
+  else if (!g) { const X = t.flat().map(p => p[0]), Y = t.flat().map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.min(1.9, 78 / Math.max(x1 - x0, y1 - y0)); t = t.map(p => p.map(([x, y]) => [50 + (x - (x0 + x1) / 2) * k, 50 + (y - (y0 + y1) / 2) * k])); }
+  return t.map(pas4); }
+// son dessin libre est-il la bonne lettre ? Comparé à tout l'alphabet : la bonne doit être la plus proche, à peu de chose près. Taille, place et ordre des traits ne comptent pas
+const centre = l => { const p = l.map(pas4).flat(), X = p.map(a => a[0]), Y = p.map(a => a[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.max(x1 - x0, y1 - y0, 6); return p.map(([x, y]) => [(x - (x0 + x1) / 2) / k, (y - (y0 + y1) / 2) / k]); };
+const versUn = (u, v) => u.reduce((t, p) => t + Math.min(...v.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))), 0) / u.length;
+function ressemble(encre, c){ const e = centre(encre), ecart = x => { const m = centre(traits(x, true)); return Math.max(versUn(e, m), versUn(m, e)); }, d = ecart(c), g = c !== c.toLowerCase(); return d < .15 && Object.keys(MIN).every(x => d <= ecart(g ? x.toUpperCase() : x) + .04); }
+const eDispo = p => { const l = [...new Set([...prenomLettres(), ...'iltoehfnvmacuxzdpbrsjkgqwy'])]; return l.slice(0, prenomLettres().length + 5 + combien(p)); };
+const AECRIRE = ['papa', 'maman', 'lune', 'moto', 'chat', 'loup', 'lama', 'vélo', 'robe', 'roi', 'café', 'école'];
+function echoix(m){ if (m === 4) return [...(prenomLettres().length ? ['*'] : []), ...AECRIRE.slice(0, 3 + combien('ecr:'))]; const l = eDispo(ECLE[m]); return m === 0 ? l.map(x => x.toUpperCase()) : m === 1 ? l : [...l, ...l.slice(0, 6).map(x => x.toUpperCase())]; }
+function ecrire(){ silence(); enLecon = true; debut = Date.now(); const q = [], deja = [], M = D.emarche, n = M === 4 ? 4 : 6;
+  if (M < 2) q.push({ t:'chemin', x:Math.floor(Math.random() * (M ? 6 : Math.min(6, 3 + combien('maj:')))) });
+  while (q.length < n) { const k = q.length, m = M && k === 1 ? M - 1 : M && k === 3 ? Math.floor(Math.random() * M) : M, x = pioche(echoix(m), c => ECLE[m] + c, deja); deja.push(x); q.push({ t:m === 4 ? 'motecrit' : m === 3 ? 'seule' : 'ecris', x, m }); }
+  L = { i:0, j:0, def:{ libre:1 }, q, k:0, vus:[] }; suite(); }
+// la feuille : o = { lignes, guide (flèche et trait large), tol, de, vers }. Le trait se remplit sous le doigt ; elle peut lever le doigt et reprendre
+function feuille(c, T, tr, o, fini){ const R = devicePixelRatio || 1, g = c.getContext('2d'); c.width = c.height = T * R; const k = T * R / 100, large = o.guide ? 13 : 8; let s = 0, i = 0, fin = false, appui = false;
+  const ligne = (p, coul, l) => { if (p.length < 2) return; g.strokeStyle = coul; g.lineWidth = l * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], n) => n ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); g.stroke(); };
+  const signe = (e, [x, y]) => { g.font = 13 * k + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, x * k, y * k); };
+  const peint = () => { g.clearRect(0, 0, c.width, c.height); if (o.lignes) cahier(g, k); tr.forEach(p => ligne(p, '#dbe6f1', large + 2)); tr.forEach((p, n) => ligne(n < s ? p : n === s ? p.slice(0, i + 1) : [], '#5fd07a', large)); if (o.vers) signe(o.vers, tr[0][tr[0].length - 1]); if (fin) return;
+    const p = tr[s], [x, y] = p[i]; if (o.de) return signe(o.de, p[i]); g.fillStyle = '#e4572e'; g.beginPath(); g.arc(x * k, y * k, (o.guide ? 7 : 4.5) * k, 0, 7); g.fill(); if (!o.guide) return;
+    const [u, v] = p[Math.min(i + 3, p.length - 1)]; g.save(); g.translate(x * k, y * k); g.rotate(Math.atan2(v - y, u - x)); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4.5 * k, 0); g.lineTo(-2.5 * k, -3.5 * k); g.lineTo(-2.5 * k, 3.5 * k); g.fill(); g.restore(); };
+  const suis = e => { if (fin) return; const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 100, y = (e.clientY - b.top) / b.height * 100; let av = 0; for (let d = 0; d < 5 && i + 1 < tr[s].length; d++) { const [u, v] = tr[s][i + 1]; if (Math.hypot(u - x, v - y) > (o.tol || 13)) break; i++; av = 1; }
+    if (i + 1 >= tr[s].length) { bip(520 + s * 120, .15); s++; i = 0; if (s >= tr.length) { fin = true; peint(); return fini(); } } if (av || !i) peint(); };
+  c.onpointerdown = e => { appui = true; try { c.setPointerCapture(e.pointerId); } catch(_){} suis(e); }; c.onpointermove = e => { if (appui) (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(suis); }; c.onpointerup = c.onpointercancel = () => appui = false; peint(); }
+function cahier(g, k){ [[12, '#c5dcf2'], [42, '#c5dcf2'], [72, '#e58c8c'], [98, '#c5dcf2']].forEach(([y, c]) => { g.strokeStyle = c; g.lineWidth = (y === 72 ? 1 : .6) * k; g.lineCap = 'butt'; g.beginPath(); g.moveTo(0, y * k); g.lineTo(100 * k, y * k); g.stroke(); }); }
+const nomLettre = async c => await dis(`C'est la lettre ${NOMS[nue(c)]} !`) && (!LETTRES[nue(c)] || son(nue(c)));
+const taille = f => Math.floor(Math.min(innerWidth * .88, innerHeight * f, 460)), toile = T => `<div class="carte" style="width:${T}px;height:${T}px;overflow:hidden"><canvas class="dessin" style="width:${T}px;height:${T}px"></canvas></div>`;
+function ecran(q, cle, x, o, apres){ const T = taille(.52), nom = `Écris la lettre ${NOMS[nue(x)]} !`; cadre(toile(T) + MASCOTTE);
+  const lance = async () => { silence(); if (await dis(nom, '', .85) && (L.k < 2 || o.lignes)) await dis(o.lignes ? 'Commence au point rouge.' : 'Suis la flèche avec ton doigt.', '', .85); };
+  feuille($('canvas'), T, traits(x, o.lignes), o, () => { if (q.m !== undefined) monte('e', q.m, true); reussi(q, cle, true, apres); }); $('#re').onclick = lance; lance(); }
+
+// ---------- Compter : même escalier. Les nombres vont jusqu'à 3, puis 5, 10, 20, à mesure qu'ils sont sus ----------
 const NOMBRES = 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt'.split(' ');
 const CHOSES = [['🥕','les carottes'], ['🍎','les pommes'], ['🍓','les fraises'], ['🌸','les fleurs'], ['🐟','les poissons'], ['⭐','les étoiles']];
 const GOURMANDS = [['🐰','🥕','Le lapin','carotte'], ['🐵','🍌','Le singe','banane'], ['🐭','🧀','La souris','fromage'], ['🐻','🍓','L\'ours','fraise']];
 const veut = (g, n) => `${g[2]} veut ${n === 1 && g[3] !== 'fromage' ? 'une' : NOMBRES[n]} ${g[3]}${n > 1 ? 's' : ''}. Donne-lui !`;
-const CMARCHES = ['Compter', 'Dire le chiffre', 'Donner', 'Coup d\'œil', 'Plus, moins, après', 'Additions'], CJEUX = ['compte', 'chiffre', 'donne', 'oeil', 'range', 'ajoute'], CCLE = ['cpt:', 'chf:', 'don:', 'oeil:', 'ran:', 'add:'], CPLAFOND = [10, 20, 10, 6, 10, 10];
-const CMONTE = ['', 'Tu comptes très bien ! Maintenant, tu vas dire les chiffres.', 'Tu connais tes chiffres ! Maintenant, on donne à manger aux animaux.', 'Tu donnes le bon nombre ! Maintenant, il faut regarder vite.', 'Quel œil ! Maintenant, on compare.', 'Tu es forte ! Maintenant, on ajoute.'];
+const CMARCHES = ['Compter', 'Trouver le chiffre', 'Donner', 'Coup d\'œil', 'Plus, moins, après', 'Additions'], CJEUX = ['compte', 'chiffre', 'donne', 'oeil', 'range', 'ajoute'], CCLE = ['cpt:', 'chf:', 'don:', 'oeil:', 'ran:', 'add:'], CPLAFOND = [10, 20, 10, 6, 10, 10];
+const CMONTE = ['', 'Tu comptes très bien ! Maintenant, on cherche les chiffres.', 'Tu connais tes chiffres ! Maintenant, on donne à manger aux animaux.', 'Tu donnes le bon nombre ! Maintenant, il faut regarder vite.', 'Quel œil ! Maintenant, on compare.', 'Tu es forte ! Maintenant, on ajoute.'];
 const csu = k => (D.items[k] || { b:0 }).b >= 2;
 function cniveau(m, n){ // tout ce qu'on peut demander quand on compte jusqu'à n
   const t = Array.from({ length:n }, (_, i) => i + 1); if (m < 4) return m === 1 && n >= 10 ? [0, ...t] : t;
@@ -215,11 +293,11 @@ const voisins = (x, max = 20) => { const v = [x - 1, x + 1, x - 2, x + 2, x + 3]
 const chiffres = l => `<div class="choix trois chiffres">${l.map(n => `<button class="carte" data-n="${n}">${n}</button>`).join('')}</div>`;
 const points = n => `<svg class="de" viewBox="0 0 90 90">${[[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n].map(i => `<circle cx="${20 + i % 3 * 25}" cy="${20 + Math.floor(i / 3) * 25}" r="9.5" fill="#1d3557"/>`).join('')}</svg>`;
 const nouveau = q => { const n = !L.vus.includes(q.t); L.vus.push(q.t); return n; };   // la consigne longue une seule fois par partie
-// question au micro : deux essais, puis on donne la réponse ; sans micro, elle touche le chiffre
+// jeu Micro : deux essais, puis on donne la réponse ; sans micro, elle touche le chiffre
 function auMicro(q, cle, attendu, nombre, lance, reponse){ let essais = 0, occupe = false;
   const secours = () => { $('#act').outerHTML = chiffres(voisins(nombre)); let premier = true; $$('[data-n]').forEach(b => b.onclick = async () => { if (+b.dataset.n === nombre) { b.classList.add('bon'); cavance(q.m, premier); return reussi(q, cle, premier, reponse); } premier = false; silence(); b.classList.add('non'); bip(260, .18); presque(); }); };
   const pret = () => { $('#act').innerHTML = '<button class="micro">🎤</button>'; $('.micro').onclick = async () => { if (occupe) return; occupe = true; const k = silence(), v = await enregistre(2800); if (k !== tour) return; const mi = $('.micro'); if (mi) { mi.classList.remove('rec'); mi.textContent = '👂'; } occupe = false;
-    if (!v) { micMort = true; return secours(); } const o = await comprend(v, attendu, 'n'); if (k !== tour) return;
+    if (!v) { micMort = true; return secours(); } await rejoue(v); if (k !== tour) return; const o = await comprend(v, attendu, 'n'); if (k !== tour) return;
     if (!o.voix) { pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; }
     essais++; if (o.bien) { cavance(q.m, essais === 1); return reussi(q, cle, essais === 1, reponse); }
     if (essais < 2) { pret(); if (await dis('Je n\'ai pas bien entendu. Appuie encore sur le micro !', '', .85)) clignote(); return; }
@@ -238,11 +316,11 @@ function questions(def){
       deja.push(x); if (t !== 'syl' && deja.length >= (t === 'rime' ? 7 : 4)) deja.splice(0, deja.length - 1); q.push({ t, x, niv }); } });
   else if (def.sy) {
     const c = x => 's:' + x, n = def.n.length ? def.n : melange(def.sy).slice(0, 3); n.forEach(x => q.push({ t:'fusion', x })); let av = []; const tire = () => { const x = pioche(def.sy, c, av); av = [x]; return x; };
-    q.push({ t:'lis', x:tire() }, { t:'lis', x:tire() }, { t:'dit', x:hasard(n) }, { t:'compose', x:tire() }, { t:'lis', x:tire() }, { t:'compose', x:tire() }); if (!def.n.length) q.push({ t:'dit', x:tire() }, { t:'compose', x:tire() });
+    q.push({ t:'lis', x:tire() }, { t:'lis', x:tire() }, { t:'lis', x:hasard(n) }, { t:'compose', x:tire() }, { t:'lis', x:tire() }, { t:'compose', x:tire() }); if (!def.n.length) q.push({ t:'lis', x:tire() }, { t:'compose', x:tire() });
   }
   else {
     const s = [...def.s], neuf = [...def.n], vis = neuf.length ? neuf : melange(s).slice(0, 2); neuf.forEach(l => q.push({ t:'decouvre', x:l }));
-    q.push({ t:'ecoute', x:vis[0] }); vis.forEach(l => q.push({ t:'trace', x:l })); q.push({ t:'echo', x:hasard(vis) });
+    q.push({ t:'ecoute', x:vis[0] }); vis.forEach(l => q.push({ t:'trace', x:l }));
     let av = ''; for (let k = 0; k < 4; k++) { av = k === 0 && neuf.length ? hasard(neuf) : pioche(s, l => 'l:' + l, [av]); q.push({ t:'ecoute', x:av }); } q.push({ t:'chasse', x:hasard(vis) });
     if (!neuf.length) { q.push({ t:'ecoute', x:pioche(s, l => 'l:' + l) }, { t:'chasse', x:pioche(s, l => 'l:' + l, vis) }); }
   }
@@ -251,7 +329,7 @@ function questions(def){
 const melangeRevue = (q, def) => def.q && def.q.length > 1 ? melange(q) : q;
 function lecon(i, j){ silence(); enLecon = true; debut = Date.now(); const def = ILES[i].l[j]; L = { i, j, def, q:questions(def), k:0, faux:0 }; suite(); }
 function suite(){ silence(); compteTemps(); if (L.k >= L.q.length) return fete(); const q = L.q[L.k]; JEUX[q.t](q); }
-function cadre(html){ const n = silence(); gagne = false; app.innerHTML = `<div class="haut">${RETOUR}<div class="barre"><i style="width:${L.k / L.q.length * 100}%"></i></div><button class="rond" id="re">🔊</button></div><div class="scene">${html}</div>`; $('#x').onclick = () => { compteTemps(); L.def.libre ? menu() : accueil(); }; return n; }
+function cadre(html){ const n = silence(); gagne = false; app.innerHTML = `<div class="haut">${RETOUR}<div class="barre"><i style="width:${L.k / L.q.length * 100}%"></i></div><button class="rond" id="re">🔊</button></div><div class="scene">${html}</div>`; $('#x').onclick = () => { compteTemps(); L.def.retour ? L.def.retour() : L.def.libre ? menu() : accueil(); }; return n; }
 async function reussi(q, cle, premier, apres){   // tout finit toujours bien ; une erreur fait seulement revenir la question une fois plus loin
   gagne = true; const n = ++tour; try { speechSynthesis.cancel(); } catch(_){} sonBon(); confettis(['⭐', '✨', '💛'], 8); if (cle) note(cle, premier); if (cle && !premier && !q.bis) L.q.push({ ...q, bis:1 });
   await attends(450); if (n !== tour) return; if (apres) { await apres(); if (n !== tour) return; } if (!await bravo() || n !== tour) return; await attends(350); if (n !== tour) return; L.k++; suite();
@@ -291,19 +369,7 @@ const JEUX = {
     $('#re').onclick = lance; $('#g').onclick = () => { silence(); son(q.x); $('.gros').style.visibility = 'visible'; }; $('.gros').onclick = () => { L.k++; suite(); }; lance(); },
   ecoute(q){ const niv = (D.items['l:' + q.x] || { b:0 }).b, petites = niv >= 3 && Math.random() < .5, pool = [...L.def.s].filter(l => l !== q.x), opts = melange([q.x, ...melange(pool).slice(0, niv >= 1 ? 2 : 1)]);
     choisir(q, 'l:' + q.x, opts, q.x, l => `<span class="lettre">${petites ? l : l.toUpperCase()}</span>`, { html:`<button class="carte image" style="background:none;box-shadow:none">${MASCOTTE.replace('mascotte"', 'mascotte" style="width:100%"')}</button>`, dit:async () => await dis('Où est la lettre qui chante') && await son(q.x) }, null, () => son(q.x)); },
-  trace(q){ const T = Math.min(innerWidth * .84, innerHeight * .5, 440); cadre(`<div class="carte" style="width:${T}px;height:${T}px"><canvas style="width:${T}px;height:${T}px;touch-action:none"></canvas></div>${MASCOTTE}`);
-    const c = $('canvas'), r = devicePixelRatio || 1, g = c.getContext('2d'); c.width = c.height = T * r; const k = T * r / 100;
-    const traits = LETTRES[q.x][2].map(p => { const o = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let j = i > 1 ? 1 : 0; j <= n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } return o; }); let s = 0, i = 0, fini = false;
-    const ligne = (p, coul, l) => { if (p.length < 2) return; g.strokeStyle = coul; g.lineWidth = l * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], n) => n ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); g.stroke(); };
-    const peint = () => { g.clearRect(0, 0, c.width, c.height); traits.forEach(p => ligne(p, '#dbe6f1', 15)); traits.forEach((p, n) => ligne(n < s ? p : n === s ? p.slice(0, i + 1) : [], '#5fd07a', 13)); if (!fini) { const p = traits[s], [x, y] = p[i], [u, v] = p[Math.min(i + 3, p.length - 1)], a = Math.atan2(v - y, u - x); g.fillStyle = '#e4572e'; g.beginPath(); g.arc(x * k, y * k, 7 * k, 0, 7); g.fill(); g.save(); g.translate(x * k, y * k); g.rotate(a); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4.5 * k, 0); g.lineTo(-2.5 * k, -3.5 * k); g.lineTo(-2.5 * k, 3.5 * k); g.fill(); g.restore(); } };
-    const suis = e => { if (fini) return; const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 100, y = (e.clientY - b.top) / b.height * 100; let av = 0; for (let d = 0; d < 4 && i + 1 < traits[s].length; d++) { const [u, v] = traits[s][i + 1]; if (Math.hypot(u - x, v - y) > 13) break; i++; av = 1; } if (i + 1 >= traits[s].length) { bip(520 + s * 120, .15); s++; i = 0; if (s >= traits.length) { fini = true; peint(); return reussi(q, '', true, () => son(q.x)); } } if (av || !i) peint(); };
-    let appui = false; c.onpointerdown = e => { appui = true; try { c.setPointerCapture(e.pointerId); } catch(_){} suis(e); }; c.onpointermove = e => appui && suis(e); c.onpointerup = c.onpointercancel = () => appui = false; peint();
-    const lance = async () => { silence(); if (await dis('Suis la flèche avec ton doigt pour écrire')) son(q.x); }; $('#re').onclick = lance; lance(); },
-  echo(q){ if (micMort || !(navigator.mediaDevices && window.MediaRecorder)) { L.k++; return suite(); }
-    cadre(`<div class="carte lettre" style="width:min(50vw,26vh);height:min(50vw,26vh);font-size:min(38vw,20vh)">${q.x.toUpperCase()}</div>${MASCOTTE}<button class="micro">🎤</button>`); let occupe = false;
-    const lance = async () => { if (occupe) return; silence(); if (!await dis('À toi de chanter ! Écoute')) return; if (!await son(q.x)) return; if (await dis('Appuie sur le gros bouton rouge qui clignote. Quand il est vert, chante !', '', .85)) clignote(); }; $('#re').onclick = lance;
-    $('.micro').onclick = async () => { if (occupe) return; occupe = true; const n = silence(), v = await enregistre(2600); if (n !== tour) return; $('.micro') && $('.micro').classList.remove('rec'); if (!v) { micMort = true; L.k++; return suite(); }   // micro refusé : on passe, sans rien dire à l'enfant
-      const u = URL.createObjectURL(new Blob([v.data], { type:v.type })); await joue(u); if (n !== tour) return URL.revokeObjectURL(u); $('.mascotte').classList.add('saute'); await joue(u, 1.45); URL.revokeObjectURL(u); if (n === tour) reussi(q, '', true); }; lance(); },
+  trace(q){ ecran(q, '', q.x.toUpperCase(), { guide:1 }, () => son(q.x)); },
   compte(q){ // elle touche chaque objet, la voix compte avec elle, puis elle touche le chiffre
     const cle = 'cpt:' + q.x, [e, nom] = hasard(CHOSES), neuf = nouveau(q); let c = 0, premier = true, choix = false, occupe = false;
     cadre(`<div class="carte panier" style="font-size:min(${cote(q.x)}vw,${cote(q.x) / 2}vh)">${tas(e, q.x)}</div><div class="total"></div><div id="act">${MASCOTTE}</div>`); const o = $$('.objet');
@@ -314,10 +380,16 @@ const JEUX = {
       await dis(neuf ? 'Il y en a combien ? Touche le bon chiffre !' : 'Il y en a combien ?', '', .85); };
     o.forEach(b => b.onclick = async () => { if (choix || b.classList.contains('vu')) return; b.classList.add('vu'); c++; $('.total').textContent = c; const der = c === q.x; if (der) choix = true; silence(); if (await dis(NOMBRES[c], '', .85) && der) { await attends(250); if ($('.total')) fin(); } });
     $('#re').onclick = lance; lance(); },
-  chiffre(q){ // elle voit le chiffre et le dit
-    const cle = 'chf:' + q.x, neuf = nouveau(q); cadre(`<div class="carte lettre" style="width:min(70vw,34vh);height:min(70vw,34vh);font-size:min(${q.x > 9 ? 38 : 52}vw,${q.x > 9 ? 20 : 26}vh)">${q.x}</div>${MASCOTTE}<div class="choix" id="act"></div>`);
+  chiffre(q){ // elle entend le chiffre et le touche
+    choisir(q, 'chf:' + q.x, voisins(q.x), q.x, n => `<span class="lettre">${n}</span>`, { html:MASCOTTE, dit:async () => await dis(q.x > 9 ? 'Touche le nombre' : 'Touche le chiffre', '', .85) && dis(NOMBRES[q.x], '', .8) }, null, async () => await dis('C\'est le', '', .85) && dis(NOMBRES[q.x], '', .8), b => cavance(1, b)); },
+  mchiffre(q){ // jeu Micro : elle voit le chiffre et le dit
+    const neuf = nouveau(q); cadre(`<div class="carte lettre" style="width:min(70vw,34vh);height:min(70vw,34vh);font-size:min(${q.x > 9 ? 38 : 52}vw,${q.x > 9 ? 20 : 26}vh)">${q.x}</div>${MASCOTTE}<div class="choix" id="act"></div>`);
     const lance = async () => { silence(); if (await dis(q.x > 9 ? 'Quel est ce nombre ?' : 'Quel est ce chiffre ?', '', .85) && (micMort || !neuf || await dis('Appuie sur le micro, et dis-le !', '', .85))) clignote(); };
-    auMicro(q, cle, 'n' + q.x, q.x, lance, async () => await dis('C\'est le', '', .85) && dis(NOMBRES[q.x], '', .8)); lance(); },
+    auMicro(q, 'mch:' + q.x, 'n' + q.x, q.x, lance, async () => await dis('C\'est le', '', .85) && dis(NOMBRES[q.x], '', .8)); lance(); },
+  mcompte(q){ // jeu Micro : elle compte les objets et dit combien
+    const [e] = hasard(CHOSES), neuf = nouveau(q); cadre(`<div class="carte panier" style="font-size:min(${cote(q.x)}vw,${cote(q.x) / 2.2}vh)">${tas(e, q.x)}</div>${MASCOTTE}<div class="choix" id="act"></div>`); const o = $$('.objet'); o.forEach(b => b.onclick = () => { b.classList.toggle('vu'); bip(420, .1); });
+    const lance = async () => { silence(); if (await dis('Il y en a combien ?', '', .85) && (micMort || !neuf || await dis('Appuie sur le micro, et dis-le !', '', .85))) clignote(); };
+    auMicro(q, 'mco:' + q.x, 'n' + q.x, q.x, lance, async () => { o.forEach(b => b.classList.remove('vu')); for (let i = 0; i < o.length; i++) { o[i].classList.add('vu'); if (!await dis(NOMBRES[i + 1], '', .85)) return false; } return true; }); lance(); },
   donne(q){ // elle donne le nombre demandé : c'est elle qui décide de s'arrêter
     const cle = 'don:' + q.x, g = hasard(GOURMANDS), neuf = nouveau(q), reste = Math.min(12, q.x + 3), f = `font-size:min(${cote(reste)}vw,${cote(reste) / 2.4}vh)`; let premier = true, fini = false;
     cadre(`<div class="convive"><span>${g[0]}</span><b>${q.x}</b></div><div class="carte panier assiette" style="${f}"></div><div class="panier reserve" style="${f}">${tas(g[1], reste)}</div><button class="gros" id="ok" style="font-size:34px;padding:10px 40px">✓</button>`);
@@ -328,9 +400,10 @@ const JEUX = {
       premier = false; bip(260, .18); silence(); if (!await dis(n < q.x ? 'Il n\'y en a pas assez. Ajoutes-en encore !' : 'Il y en a trop. Touche pour en enlever !', '', .85)) return; dis(veut(g, q.x), '', .85); };
     $('#re').onclick = lance; lance(); },
   oeil(q){ // des points montrés un instant, sans avoir le temps de compter un par un
-    const cle = 'oeil:' + q.x, neuf = nouveau(q); cadre(`<div class="carte lettre" id="de" style="width:min(64vw,32vh);height:min(64vw,32vh);font-size:min(40vw,20vh)">👀</div>${MASCOTTE}<div class="choix" id="act"></div>`);
-    const lance = async () => { const n = silence(); $('#de').textContent = '👀'; if (!await dis('Regarde bien !', '', .85)) return; await attends(250); if (n !== tour) return; $('#de').innerHTML = points(q.x); await attends(700 + q.x * 260); if (!$('#de')) return; $('#de').textContent = '❓'; if (n !== tour) return; if (await dis('Combien de points ?', '', .85) && (micMort || !neuf || await dis('Appuie sur le micro, et dis-le !', '', .85))) clignote(); };
-    auMicro(q, cle, 'n' + q.x, q.x, lance, async () => { $('#de').innerHTML = points(q.x); return dis(NOMBRES[q.x], '', .8); }); lance(); },
+    const cle = 'oeil:' + q.x; let premier = true, occupe = false; cadre(`<div class="carte lettre" id="de" style="width:min(64vw,32vh);height:min(64vw,32vh);font-size:min(40vw,20vh)">👀</div>${MASCOTTE}${chiffres(voisins(q.x, 6))}`);
+    const lance = async () => { if (occupe) return; const n = silence(); $('#de').textContent = '👀'; if (!await dis('Regarde bien !', '', .85)) return; await attends(250); if (n !== tour) return; $('#de').innerHTML = points(q.x); await attends(700 + q.x * 260); if (n !== tour) return; $('#de').textContent = '❓'; dis('Combien de points ?', '', .85); };
+    $$('[data-n]').forEach(b => b.onclick = async () => { if (occupe) return; if (+b.dataset.n === q.x) { b.classList.add('bon'); cavance(3, premier); silence(); $('#de').innerHTML = points(q.x); return reussi(q, cle, premier, () => dis(NOMBRES[q.x], '', .8)); } premier = false; occupe = true; const n = silence(); b.classList.add('non'); bip(260, .18); await presque(); if (n !== tour) return; occupe = false; lance(); });
+    $('#re').onclick = lance; lance(); },
   range(q){ // le plus, le moins, ce qui vient après
     const cle = 'ran:' + q.x, [, t, z] = q.x.match(/([a-z]+)(\d+)/), x = +z, fait = b => cavance(4, b);
     if (t === 'apres') { const l = [x - 2, x - 1, x].filter(n => n > 0); return choisir(q, cle, voisins(x + 1, 12), x + 1, n => n, { html:`<div class="carte suite">${l.join('&ensp;')}&ensp;<i>?</i></div>${MASCOTTE}`, dit:async () => { if (!await dis('Qu\'est-ce qui vient après ?', '', .85)) return false; for (const n of l) if (!await dis(NOMBRES[n], '', .85)) return false; return true; } }, null, () => dis(NOMBRES[x + 1], '', .85), fait); }
@@ -366,7 +439,7 @@ const JEUX = {
       note(cle, false); if (!q.bis) L.q.push({ ...q, bis:1 }); n0 = silence(); if (!await dis('Ce n\'est pas grave ! Écoute bien.', '', .85) || !await reponse()) return; await attends(500); if (tour !== n0) return; L.k++; suite(); };
     const ecoute = async () => { if (occupe) return; occupe = true; const k = silence(); bouts.forEach(b => b.classList.remove('vif')); const v = await enregistre(mot ? 3400 : 2800); if (k !== tour) return; const mi = $('.micro'); if (mi) { mi.classList.remove('rec'); mi.textContent = '👂'; }
       if (!v) { micMort = true; if (L.def.libre) return sansMicro(); L.k++; return suite(); }
-      const o = await comprend(v, q.x, m); if (k !== tour) return; occupe = false;
+      await rejoue(v); if (k !== tour) return; const o = await comprend(v, q.x, m); if (k !== tour) return; occupe = false;
       if (!o.voix) { pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; }
       essais++; if (o.bien) return fini(true); if (essais > 1) return fini(false);
       pret(); if (await dis('Je n\'ai pas bien entendu. Appuie encore sur le micro !', '', .85)) clignote(); };
@@ -379,8 +452,48 @@ const JEUX = {
       $('#act').innerHTML = melange([img, proche[1], autre[1]]).map(x => `<button class="carte duoimg" data-i="${x}">${x}</button>`).join('');
       $$('[data-i]').forEach(b => b.onclick = async () => { if (b.dataset.i === img) { b.classList.add('bon'); avance(6, premier); return reussi(q, cle, premier, async () => { if (await dis('La phrase, c\'est', '', .85)) await dis(txt, '', .8); }); } premier = false; silence(); b.classList.add('non'); bip(260, .18); if (await presque()) dis(txt, '', .75); }); lance(); };
     const pret = () => { $('#act').innerHTML = '<button class="micro">🎤</button>'; $('.micro').onclick = async () => { if (occupe) { coupeMicro(); return; } occupe = true; const k = silence(), v = await enregistre(9000); if (k !== tour) return; occupe = false; if (!v) { micMort = true; return sansMicro(); }   // retoucher le bouton vert arrête l'écoute
-      const d = await duree(v); if (k !== tour) return; if (d < .7) { pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; } images(); }; };
+      await rejoue(v); if (k !== tour) return; const d = await duree(v); if (k !== tour) return; if (d < .7) { pret(); if (await dis('Je n\'ai pas entendu. Appuie encore sur le bouton rouge, attends qu\'il soit vert, et parle bien fort !', '', .85)) clignote(); return; } images(); }; };
     pret(); $('#re').onclick = lance; lance(); },
+  trouve(q){ // elle entend le nom de la lettre (et son chant) et la touche
+    const su = (D.items['let:' + q.x] || { b:0 }).b, autres = melange(lchoix(0).filter(l => l !== q.x)).slice(0, Math.min(3, su + 1)), petites = su >= 3 && Math.random() < .5;
+    choisir(q, 'let:' + q.x, melange([q.x, ...autres]), q.x, l => `<span class="lettre">${petites ? l : l.toUpperCase()}</span>`, { html:MASCOTTE, dit:async () => await dis(`Où est la lettre ${NOMS[q.x]} ?`, '', .85) && (!LETTRES[q.x] || son(q.x)) }, null, () => nomLettre(q.x), b => monte('l', 0, b)); },
+  fabrique(q){ // elle voit l'image, entend le mot, et pose les syllabes dans l'ordre
+    const [w, img] = TOUSLUS[q.x], su = (D.items['fab:' + q.x] || { b:0 }).b, autres = melange([...new Set(FACILES.flatMap(m => TOUSLUS[m][0]))].filter(s => !w.includes(s))).slice(0, su ? 2 : 1), l = melange([...w, ...autres]); let k = 0, premier = true, fini = false;
+    cadre(`<button class="carte image">${img}</button><div class="choix mots fentes">${w.map(() => '<div class="carte"></div>').join('')}</div><div class="choix mots" style="flex-wrap:wrap">${l.map((x, i) => `<button class="carte" data-s="${i}">${x.toUpperCase()}</button>`).join('')}</div>`); const f = $$('.fentes .carte');
+    const lance = async () => { if (fini) return; silence(); if (await dis('Fabrique le mot', '', .85) && await dis(q.x, '', .8) && nouveau(q)) await dis('Touche les syllabes dans l\'ordre.', '', .85); }; $('#re').onclick = $('.image').onclick = lance;
+    $$('[data-s]').forEach(b => b.onclick = async () => { if (fini) return; const x = l[+b.dataset.s]; silence(); if (x === w[k]) { f[k].textContent = x.toUpperCase(); f[k].classList.add('bon'); b.style.visibility = 'hidden'; k++; bip(440 + k * 110, .15); if (k < w.length) return dis(ditSyl(x), '', .75); fini = true; monte('l', 2, premier); return reussi(q, 'fab:' + q.x, premier, async () => await dis(ditSyl(x), '', .75) && dis(q.x, '', .8)); }
+      premier = false; bip(240, .15); b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 900); if (await dis(ditSyl(x), '', .75) && await presque()) dis(q.x, '', .7); }); lance(); },
+  image(q){ // elle lit le mot et touche l'image. Toucher le mot fait entendre ses syllabes
+    const [w, img] = TOUSLUS[q.x], m = q.m, cle = LCLE[m] + q.x, liste = m === 4 ? Object.keys(LUS3) : FACILES, su = (D.items[cle] || { b:0 }).b, peint = x => m !== 4 ? x.toUpperCase() : (q.x === 'loup' || q.x === 'chat' ? x.slice(0, -1) + '_' + x.slice(-1) : x).toUpperCase().replace(/OU|ON|CH|AN|OI/g, '<i class="duo">$&</i>').replace(/_(.)/, '<i class="muet">$1</i>');
+    choisir(q, cle, melange([q.x, ...melange(liste.filter(x => x !== q.x)).slice(0, su ? 2 : 1)]), q.x, x => TOUSLUS[x][1], { html:`<button class="carte lettre" id="mot" style="width:90vw;max-width:520px;height:min(40vw,20vh);font-size:min(${Math.min(24, 104 / q.x.length)}vw,14vh)">${w.map(x => `<span class="bout">${peint(x)}</span>`).join('')}</button>`, dit:async () => await dis('Lis le mot, et touche la bonne image !', '', .85) && (!nouveau(q) || dis('Touche le mot pour entendre les syllabes.', '', .85)) }, null, () => dis(q.x, '', .8), b => monte('l', m, b));
+    $('#mot').onclick = async () => { silence(); const b = $$('.bout'); b.forEach(e => e.classList.remove('vif')); for (let i = 0; i < w.length; i++) { b[i].classList.add('vif'); const ok = await dis(ditSyl(w[i]), '', .7); b[i].classList.remove('vif'); if (!ok) return; } }; },
+  duo(q){ // deux lettres, un seul son
+    choisir(q, 'son2:' + q.x, melange([q.x, ...melange(SONS2.filter(x => x !== q.x)).slice(0, 2)]), q.x, x => `<span class="lettre duo" style="font-size:.72em">${x.toUpperCase()}</span>`, { html:MASCOTTE, dit:async () => await dis('Trouve les lettres qui font', '', .85) && dis(ditSyl(q.x), '', .7) }, null, async () => await dis('Ces lettres ensemble font', '', .85) && dis(ditSyl(q.x), '', .7), b => monte('l', 4, b)); },
+  phrase2(q){ // elle lit la phrase et touche l'image ; toucher un mot le fait entendre
+    const [txt, img] = PHR[q.x], mel = melange(PHR.filter((_, i) => i !== q.x)), proche = mel.find(p => [...img][0] === [...p[1]][0]) || mel[0], autre = mel.find(p => p !== proche);
+    choisir(q, 'phi:' + q.x, melange([img, proche[1], autre[1]]), img, x => x, { html:`<div class="carte lettre phrase">${txt}</div>`, dit:() => dis('Lis la phrase, et touche la bonne image !', '', .85) }, null, async () => await dis('La phrase, c\'est', '', .85) && dis(txt, '', .8), b => monte('l', 5, b)); $$('[data-k]').forEach(b => b.classList.add('duoimg')); },
+  chemin(q){ // échauffement du doigt
+    const [de, vers, p] = CHEMINS[q.x], T = taille(.52); cadre(toile(T) + MASCOTTE); const lance = () => { silence(); dis('Suis le chemin avec ton doigt !', '', .85); }; $('#re').onclick = lance; feuille($('canvas'), T, [pas4(lisTrait(p))], { guide:1, tol:15, de, vers }, () => reussi(q, '', true)); lance(); },
+  ecris(q){ const l = q.m === 2; ecran(q, ECLE[q.m] + q.x, q.x, l ? { lignes:1, tol:11 } : { guide:1 }, () => nomLettre(q.x)); },
+  seule(q){ // elle regarde le modèle et écrit sans guide. Au premier raté on montre le modèle dessous, au deuxième on suit le trait ensemble
+    const cle = 'seul:' + q.x, T = taille(.44), mod = traits(q.x, true); let encre = [], essais = 0, fini = false, appui = false;
+    cadre(`<div class="carte lettre modele"><canvas></canvas></div>${toile(T)}<div class="rang"><button class="gros" id="gomme" style="background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.16);padding:10px 24px">🧽</button><button class="gros" id="ok" style="padding:10px 44px">✓</button></div>`);
+    const R = devicePixelRatio || 1, trace = (g, l, k, coul, e) => l.forEach(p => { g.strokeStyle = coul; g.lineWidth = e * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], n) => n ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); if (p.length === 1) g.lineTo(p[0][0] * k + .1, p[0][1] * k); g.stroke(); });
+    const mc = $('.modele canvas'), mt = Math.floor(mc.parentNode.clientWidth); mc.style.width = mc.style.height = mt + 'px'; mc.width = mc.height = mt * R; cahier(mc.getContext('2d'), mt * R / 100); trace(mc.getContext('2d'), mod, mt * R / 100, '#1d3557', 7);
+    const c = $('.dessin'), g = c.getContext('2d'), k = T * R / 100; c.width = c.height = T * R; const peint = () => { g.clearRect(0, 0, c.width, c.height); cahier(g, k); if (essais) trace(g, mod, k, '#dbe6f1', 10); trace(g, encre, k, '#2b6cb0', 6); }; peint();
+    const ou = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 100, (e.clientY - b.top) / b.height * 100]; };
+    c.onpointerdown = e => { if (fini) return; appui = true; try { c.setPointerCapture(e.pointerId); } catch(_){} encre.push([ou(e)]); peint(); }; c.onpointermove = e => { if (!appui || fini) return; encre[encre.length - 1].push(ou(e)); peint(); }; c.onpointerup = c.onpointercancel = () => appui = false;
+    const lance = async () => { silence(); if (await dis(`Écris la lettre ${NOMS[nue(q.x)]} !`, '', .85) && nouveau(q)) await dis('Regarde le modèle. Quand tu as fini, touche le bouton vert.', '', .85); }; $('#re').onclick = lance;
+    $('#gomme').onclick = () => { if (fini) return; encre = []; bip(300, .1); peint(); };
+    $('#ok').onclick = async () => { if (fini) return; if (!encre.length) return lance(); const bien = ressemble(encre, q.x); if (bien) { fini = true; monte('e', 3, !essais); return reussi(q, cle, !essais, () => nomLettre(q.x)); }
+      essais++; encre = []; bip(260, .18); silence(); if (essais < 2) { peint(); if (await presque()) dis('Repasse sur le modèle.', '', .85); return; }
+      fini = true; monte('e', 3, false); $('.rang').style.visibility = 'hidden'; feuille(c, T, mod, { lignes:1, tol:12, guide:1 }, () => reussi(q, cle, false, () => nomLettre(q.x))); dis('On la fait ensemble. Suis la flèche avec ton doigt.', '', .85); }; lance(); },
+  motecrit(q){ // un mot entier, lettre après lettre, sur les lignes ; son prénom vient en premier
+    const nom = q.x === '*', mot = nom ? D.prenom.normalize('NFC').replace(/[^\p{L}]/gu, '') : q.x, l = [...mot].map((c, i) => nom ? (i ? c.toLowerCase() : c.toUpperCase()) : c).filter(c => MIN[nue(c)]), T = taille(.46); let i = 0;
+    cadre(`<div class="rang">${nom ? '' : `<span style="font-size:min(17vw,9vh)">${TOUSLUS[q.x][1]}</span>`}<div class="carte motecrit">${l.map(c => `<span>${echappe(c)}</span>`).join('')}</div></div><div id="feuille">${toile(T)}</div>`); const sp = $$('.motecrit span');
+    const lance = async () => { silence(); if (nom) return dis('On écrit ton prénom !', '', .85); if (await dis('On écrit le mot', '', .85)) dis(q.x, '', .8); }; $('#re').onclick = lance;
+    const lettre = () => { sp.forEach((e, n) => e.className = n < i ? 'fait' : n === i ? 'ici' : ''); feuille($('.dessin'), T, traits(l[i], true), { lignes:1, tol:12 }, async () => { i++; sp[i - 1].className = 'fait'; if (i >= l.length) { monte('e', 4, true); return reussi(q, 'ecr:' + q.x, true, nom ? null : () => dis(q.x, '', .8)); } const n = silence(); dis(NOMS[nue(l[i - 1])], '', .85); await attends(600); if (n === tour) lettre(); }); };
+    lettre(); lance(); },
   fusion(q){ // pousser la première lettre contre la deuxième
     const [a, b] = q.x; cadre(`<div class="piste"><div class="carte lettre tuile" id="ta">${a.toUpperCase()}</div><div class="carte lettre tuile" id="tb">${b.toUpperCase()}</div></div><div style="font-size:60px" id="main">👉</div>${MASCOTTE}`); const A = $('#ta'), B = $('#tb'); let x0 = null, dx = 0, fini = false; const max = () => B.offsetLeft - A.offsetLeft - A.offsetWidth;
     const lance = async () => { silence(); if (!await dis('Avec ces deux lettres, on fabrique une syllabe. Pousse la première lettre contre l\'autre !', '', .85)) return; if (await son(a)) son(b); };
@@ -388,7 +501,7 @@ const JEUX = {
     A.onpointermove = e => { if (x0 === null || fini) return; dx = Math.max(0, Math.min(max(), e.clientX - x0)); A.style.transform = `translateX(${dx}px)`; if (dx >= max() - 6) { fini = true; A.style.transform = `translateX(${max()}px)`; A.classList.add('colle'); B.classList.add('colle'); $('#main').textContent = '✨'; reussi(q, '', true, async () => { if (await dis('Ensemble, elles font') && await dis(SYLL[q.x], '', .7)) await dis('C\'est une syllabe !'); }); } };
     B.onclick = () => { silence(); son(b); }; $('#re').onclick = lance; lance(); },
   lis(q){ const n = (D.items['s:' + q.x] || { b:0 }).b >= 1 ? 2 : 1, opts = melange([q.x, ...melange(L.def.sy.filter(x => x !== q.x)).slice(0, n)]);
-    choisir(q, 's:' + q.x, opts, q.x, x => `<span class="lettre" style="font-size:.72em">${x.toUpperCase()}</span>`, { html:`<button class="carte image" style="background:none;box-shadow:none">${MASCOTTE.replace('mascotte"', 'mascotte" style="width:100%"')}</button>`, dit:async () => await dis('Trouve la syllabe') && await dis(SYLL[q.x], '', .75) }, null, () => dis(SYLL[q.x], '', .75)); },
+    choisir(q, 's:' + q.x, opts, q.x, x => `<span class="lettre" style="font-size:.72em">${x.toUpperCase()}</span>`, { html:`<button class="carte image" style="background:none;box-shadow:none">${MASCOTTE.replace('mascotte"', 'mascotte" style="width:100%"')}</button>`, dit:async () => await dis('Trouve la syllabe') && await dis(ditSyl(q.x), '', .75) }, null, () => dis(ditSyl(q.x), '', .75), b => q.m === undefined || monte('l', q.m, b)); },
   compose(q){ // écrire la syllabe entendue avec deux lettres
     const cons = [...new Set(L.def.sy.map(x => x[0]))], autres = [...new Set([...cons, 'a', 'i', 'o'])].filter(l => !q.x.includes(l)), l = melange([...q.x, ...melange(autres).slice(0, 2)]); let k = 0, premier = true;
     cadre(`<div class="choix"><div class="carte lettre case"></div><div class="carte lettre case"></div></div><div class="choix">${l.map(x => `<button class="carte lettre" data-l="${x}" style="font-size:min(20vw,11vh)">${x.toUpperCase()}</button>`).join('')}</div>`); const c = $$('.case');
@@ -402,7 +515,7 @@ const JEUX = {
 };
 async function fete(){
   compteTemps(); enLecon = false; const libre = L.def.libre, cle = cleLecon(L.i, L.j), neuf = !libre && !D.faits[cle]; if (!libre) D.faits[cle] = (D.faits[cle] || 0) + 1; sauver(); const c = CADEAUX[(Object.keys(D.faits).length - 1) % CADEAUX.length], n = silence();
-  app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(libre && L.monte ? L.monte : neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
+  app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => L.def.retour ? L.def.retour() : libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(libre && L.monte ? L.monte : neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
 }
 
 // ---------- Espace parents ----------
@@ -411,11 +524,14 @@ function parents(){
   const jauge = (nom, ks) => { const v = ks.map(k => D.items[k]).filter(Boolean); return `<div class="ligne"><b>${nom}</b>${v.length ? `<span class="jauge"><i style="width:${v.reduce((a, x) => a + x.b, 0) / v.length * 25}%"></i></span><small>${v.reduce((a, x) => a + x.r, 0)}/${v.reduce((a, x) => a + x.n, 0)}</small>` : '<small>pas encore vu</small>'}</div>`; }, cles = p => Object.keys(D.items).filter(k => k.startsWith(p));
   app.innerHTML = `<div class="haut">${RETOUR}<div class="titre">Parents</div></div><div class="parents">
   ${D.essai && D.essai !== 'à faire' ? '' : '<p><b>1.</b> Faites d\'abord l\'essai du téléphone.</p>'}<button id="essai">Essai du son et du micro</button>
-  <h3>Parler : son niveau</h3><p>L'appli monte toute seule quand elle réussit. Vous pouvez aussi choisir.</p><p class="niveaux">${MARCHES.map((n, i) => `<button ${i === D.marche ? '' : 'class="clair"'} data-marche="${i}">${i === D.marche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
+  <h3>Vos félicitations</h3><p>Enregistrez quelques mots : votre voix lui parlera une fois sur deux.</p>${CLIPS.map(([k, n, a]) => `<div class="ligne"><b>${clips[k] ? '✅ ' : ''}${n}<br><small style="font-weight:normal">${a}</small></b>${clips[k] ? `<button class="clair" data-lit="${k}">▶️</button><button class="clair" data-sup="${k}">🗑️</button>` : ''}<button data-rec="${k}">🎤</button></div>`).join('')}<p><small>Touchez 🎤, parlez, puis touchez ⏹. Vos voix restent dans ce téléphone.</small></p>
+  <p>Dans chaque jeu, l'appli monte toute seule quand elle réussit. Vous pouvez aussi choisir son niveau.</p>
+  ${[['Lettres', LMARCHES, 'lmarche'], ['Écrire', EMARCHES, 'emarche']].map(([t, l, c]) => `<h3>${t} : son niveau</h3><p class="niveaux">${l.map((n, i) => `<button ${i === D[c] ? '' : 'class="clair"'} data-niv="${c}" data-i="${i}">${i === D[c] ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>`).join('')}
+  <h3>Micro, les lettres : son niveau</h3><p class="niveaux">${MARCHES.map((n, i) => `<button ${i === D.marche ? '' : 'class="clair"'} data-marche="${i}">${i === D.marche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
   <h3>Compter : son niveau</h3><p class="niveaux">${CMARCHES.map((n, i) => `<button ${i === D.cmarche ? '' : 'class="clair"'} data-cmarche="${i}">${i === D.cmarche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
   <h3>Voix qui parle</h3><p>Touchez ▶️ pour écouter, et le nom pour choisir.</p><div class="ligne"><b id="douce">${D.tel ? '⚪ ' : '✅ '}Douce <small>(conseillée)</small></b><button class="clair" id="essdouce">▶️</button></div>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${D.tel && voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Les autres sont les voix de votre téléphone, plus robotiques. La voix douce ne dit pas le prénom.</small></p>
-  <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient le prénom et la progression.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
-  <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}${jauge('Syllabes répétées', cles('rep:'))}${jauge('Mots lus', [...cles('mot:'), ...cles('mot2:')])}${jauge('Sons à deux lettres', cles('duo:'))}${jauge('Phrases', cles('phr:'))}${CMARCHES.map((n, i) => jauge('Compter : ' + n.toLowerCase(), cles(CCLE[i]))).join('')}
+  <h3>Sauvegarde</h3><p>Supprimer l'icône efface tout. La copie contient le prénom, la progression et vos voix.</p><button id="exp">Faire une copie</button><button class="clair" id="imp">Reprendre une copie</button><input type="file" id="fic" accept=".json,application/json" hidden>
+  <h3>Ses progrès</h3><p>Jauge : ce qu'elle sait. Chiffres : réussites du premier coup / essais.</p>${jauge('Syllabes entendues', cles('syl:'))}${jauge('Rimes', cles('rime:'))}${jauge('Premier son du mot', cles('prem:'))}${Object.keys(LETTRES).map(l => jauge('Lettre ' + l.toUpperCase(), ['l:' + l])).join('')}${jauge('Syllabes lues', cles('s:'))}${LMARCHES.map((n, i) => i === 1 ? '' : jauge('Lettres : ' + n.toLowerCase(), cles(LCLE[i]))).join('')}${EMARCHES.map((n, i) => jauge('Écrire : ' + n.toLowerCase(), cles(ECLE[i]))).join('')}${jauge('Chiffres dits au micro', cles('mch:'))}${jauge('Comptés au micro', cles('mco:'))}${jauge('Lettres dites au micro', cles('dit:').filter(k => k.length === 5))}${jauge('Syllabes dites au micro', cles('dit:').filter(k => k.length > 5))}${jauge('Syllabes répétées', cles('rep:'))}${jauge('Mots lus', [...cles('mot:'), ...cles('mot2:')])}${jauge('Sons à deux lettres', cles('duo:'))}${jauge('Phrases', cles('phr:'))}${CMARCHES.map((n, i) => jauge('Compter : ' + n.toLowerCase(), cles(CCLE[i]))).join('')}
   <h3>Ce que l'appli a entendu</h3>${D.ouies.length ? `<p>${D.ouies.slice(-12).reverse().map(([a, b, p]) => `${a.toUpperCase()} : ${p >= SEUIL * 100 ? '✅' : '❔'} ${p} %${a === b ? '' : `, ressemble à ${b.toUpperCase()}`}`).join('<br>')}</p><p><button class="clair" id="ouies">Copier pour Claude</button></p>` : '<p>Rien pour l\'instant.</p>'}<p><small>Sa voix est analysée dans le téléphone, puis oubliée. Si l'appli accepte trop facilement ou refuse trop souvent, copiez cette liste pour Claude.</small></p>
   <p>Temps de jeu : ${min.length ? min.map(([d, s]) => `${d.slice(8)}/${d.slice(5, 7)} : ${Math.max(1, Math.round(s / 60))} min`).join(' · ') : 'rien pour l\'instant'}</p>
   <h3>Prénom</h3><input type="text" id="p" maxlength="20" autocomplete="off" value="${echappe(D.prenom)}">
@@ -427,10 +543,15 @@ function parents(){
   $('#douce').onclick = () => { const y = $('.parents').scrollTop; D.tel = 0; sauver(); parents(); $('.parents').scrollTop = y; essaieDouce(); };
   $$('[data-cmarche]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; D.cmarche = +b.dataset.cmarche; D.csuite = []; sauver(); parents(); $('.parents').scrollTop = y; });
   $$('[data-marche]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; D.marche = +b.dataset.marche; D.suite = []; sauver(); parents(); $('.parents').scrollTop = y; });
+  $$('[data-niv]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop, c = b.dataset.niv; D[c] = +b.dataset.i; D[c[0] + 'suite'] = []; sauver(); parents(); $('.parents').scrollTop = y; });
+  $$('[data-lit]').forEach(b => b.onclick = () => { silence(); joue(clips[b.dataset.lit].url); });
+  $$('[data-sup]').forEach(b => b.onclick = async () => { if (!confirm('Effacer cet enregistrement ?')) return; const y = $('.parents').scrollTop; await gardeClip(b.dataset.sup, null); parents(); $('.parents').scrollTop = y; });
+  $$('[data-rec]').forEach(b => b.onclick = async () => { if (enreg && enreg.state === 'recording') { if (b.classList.contains('rouge')) coupeMicro(); return; } const n = silence(), y = $('.parents').scrollTop; b.textContent = '…'; enregistre.demarre = () => { b.textContent = '⏹'; b.classList.add('rouge'); }; const v = await enregistre(6000); enregistre.demarre = null; if (n !== tour) return; if (!v) { alert('Micro indisponible (' + enregistre.erreur + '). Fermez puis rouvrez l\'appli, et touchez « Autoriser ».'); return parents(); }
+    if (!await gardeClip(b.dataset.rec, v)) alert('La voix n\'a pas pu être gardée dans le téléphone.'); parents(); $('.parents').scrollTop = y; if (clips[b.dataset.rec]) joue(clips[b.dataset.rec].url); });
   if ($('#ouies')) $('#ouies').onclick = async e => { const t = `v${VERSION} attendu/ressemble/confiance/volume : ` + D.ouies.map(x => x.join('/')).join(' '); try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copié ✓'; } catch(_) { prompt('Copiez ce texte :', t); } };
   $$('[data-dem]').forEach(b => b.onclick = () => essaie(VOIX[+b.dataset.dem]));
   $$('[data-voix]').forEach(b => b.onclick = () => { const y = $('.parents').scrollTop; voix = VOIX[+b.dataset.voix]; D.voix = voix.voiceURI; D.tel = 1; sauver(); parents(); $('.parents').scrollTop = y; essaie(voix); });
-  $('#raz').onclick = () => { if (confirm('Effacer toute la progression ?')) { D = Object.assign(vide(), { prenom:D.prenom, essai:D.essai }); sauver(); parents(); } };
+  $('#raz').onclick = () => { if (confirm('Effacer toute la progression ? Vos voix sont gardées.')) { D = Object.assign(vide(), { prenom:D.prenom, essai:D.essai }); sauver(); parents(); } };
   $('#exp').onclick = async () => { const f = new File([copie()], 'jeux-de-poche-' + jour() + '.json', { type:'application/json' }); try { if (navigator.canShare && navigator.canShare({ files:[f] })) return await navigator.share({ files:[f] }); } catch(e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); };
   $('#imp').onclick = () => $('#fic').click(); $('#fic').onchange = async e => { const f = e.target.files[0]; if (!f || !confirm('Remplacer la progression de ce téléphone par cette copie ?')) return; alert(await reprend(await f.text()) ? 'C\'est repris.' : 'Ce fichier n\'est pas une copie des Jeux de poche.'); parents(); };
 }
