@@ -33,3 +33,11 @@ Elle se lassait du micro (bonnes réponses refusées). Lire, Lettres, Écrire et
 ## Version 13 : écrire plus en douceur
 Écrire a huit marches : majuscules, majuscules en pointillés, points à relier (`reperes`), minuscules, minuscules en pointillés, sur les lignes, des mots, toute seule. Montée plus lente (9 sur 10 et 10 lettres sues). « Toute seule » : un gribouillage s'efface et le modèle apparaît ; au deuxième raté on suit le trait. Espace Parents : code à quatre chiffres (`empreinte`, jamais en clair ici).
 Tester toujours en 390 x 844 avec 62 px de marge en haut et 34 en bas.
+
+## Version 14 : Lumi, l'aventure
+Tout est dans `lumi.js`, chargé après app.js (il lance `depart()`). Huit niveaux de 5 ou 6 obstacles (`UPLAN`), six tours de difficulté (`UTOURS`, indice `d` de 0 à 5) ; les questions sont tirées au hasard dans `UQ`.
+- Progression dans `D.lumi` : tour ouvert, tour affiché, niveaux finis, reprise au milieu d'un niveau. Le tour suivant s'ouvre après les huit niveaux ; réglable dans Parents.
+- Aide en trois temps : indice sonore ou recomptage, puis deux choix, puis la réponse s'allume. Tracé : retour au gros trait après 40 secondes.
+- Décor animé : `Monde`. Personnages originaux, dessins repris du jeu Lumi du PC.
+- Voix : `voix-lumi.bin`, fabriquée par `node liste_lumi.js` puis `voix_lumi.py` (dossier outils). Augmenter `voix-lumi.bin?v=` à la fin de lumi.js si elle change.
+- Test : `await __lumi()` du robot joue les 48 parties, sans et avec erreurs.
