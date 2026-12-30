@@ -29,3 +29,7 @@ Elle se lassait du micro (bonnes réponses refusées). Lire, Lettres, Écrire et
 - Félicitations des parents (CLIPS, espace Parents) : une fois sur deux, gardées dans le téléphone.
 - SEUIL du micro abaissé de .05 à .008 : accepter plutôt que refuser à tort.
 - Test : `jeux-de-poche-outils/robot.js` joue toutes les marches au doigt.
+
+## Version 13 : écrire plus en douceur
+Écrire a huit marches : majuscules, majuscules en pointillés, points à relier (`reperes`), minuscules, minuscules en pointillés, sur les lignes, des mots, toute seule. Montée plus lente (9 sur 10 et 10 lettres sues). « Toute seule » : un gribouillage s'efface et le modèle apparaît ; au deuxième raté on suit le trait. Espace Parents : code à quatre chiffres (`empreinte`, jamais en clair ici).
+Tester toujours en 390 x 844 avec 62 px de marge en haut et 34 en bas.
