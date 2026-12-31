@@ -158,7 +158,9 @@ const Monde = (() => {
     place(lx, 188 - Math.abs(Math.sin(t * 9)) * (Math.abs(but - lx) > 2 ? 5 : 0), .82, () => lumi(0, 0, 1)); const e = t - eclat; if (e < 1.6) for (let i = 0; i < 16; i++) { g.globalAlpha = 1 - e / 1.6; emoji(i % 3 ? '✨' : '❄️', lx + 20 + Math.cos(i * 2.4) * e * 90 + e * 60, 160 + Math.sin(i * 2.4) * e * 60, 15); } g.globalAlpha = 1; requestAnimationFrame(boucle); }
   function pose(c, n, tr, pas, tot, fin){ cv = c; g = c.getContext('2d'); const r = Math.min(3, devicePixelRatio || 1); c.width = W * r; c.height = H * r; g.scale(r, r); if (n !== niv || pas === 0) lx = 36; niv = n; tour_ = tr; k = pas; total = tot; fini = !!fin; requestAnimationFrame(boucle); }
   function vitrine(c, tr, n){ const r = Math.min(3, devicePixelRatio || 1); g = c.getContext('2d'); c.width = W * r; c.height = 150 * r; g.scale(r, r); const s = niv; tour_ = tr; t = 1; g.save(); g.translate(0, -48); const q = g.createLinearGradient(0, 48, 0, SOL); q.addColorStop(0, CIELS[tr][0]); q.addColorStop(1, CIELS[tr][1]); g.fillStyle = q; g.fillRect(0, 0, W, H); montagnes(); g.fillStyle = '#f4f9fc'; g.fillRect(0, SOL, W, H); chateau(195, 190, .92, n); place(75, 176, .72, () => lumi(0, 0, 1)); place(315, 176, .7, () => lila(0, 0, 0)); g.restore(); niv = s; }
-  return { pose, vitrine, eclat:() => { eclat = t; k++; } };
+  const maisonnette = () => maison({ x:0, y:0, c:'#f4b35e' }, 0);
+  function dessine(c2, u, f, x, y, s, ...a){ const G = g, T = t; g = c2; t = u; place(x, y, s, () => f === 'chateau' || f === 'cristal' ? ({ chateau, cristal })[f](0, 0, 1, ...a) : ({ lumi, lila, pompon, caramel, tourbillon, cheval, sapin, bouleau, cristal, maisonnette })[f](0, 0, ...a)); g = G; t = T; }
+  return { pose, vitrine, dessine, ciel:i => CIELS[i], eclat:() => { eclat = t; k++; } };
 })();
 
 // ---------- Les questions : des données tirées au hasard selon le niveau n et le tour d (0 très facile, 5 champion) ----------
@@ -227,7 +229,7 @@ function lumi(salut){ silence(); enLecon = false; const U = D.lumi, d = U.vu, fa
   $$('[data-tour]').forEach(b => b.onclick = () => { const i = +b.dataset.tour; if (i > U.tour) { silence(); bip(220, .2); return dis('Finis d\'abord les huit niveaux !', '', .85); } U.vu = i; sauver(); lumi(true); });
   $$('[data-niv]').forEach(b => b.onclick = () => { const i = +b.dataset.niv; if (ufait(d, i) || i === suivant) ujoue(d, i); else { silence(); bip(220, .2); dis('Pas encore ! Touche l\'image qui bouge.', '', .85); } });
   if (salut) dis(fait ? 'Où va Lumi maintenant ?' : UDEBUT[d], '', .85); }
-function ujoue(d, n){ silence(); enLecon = true; debut = Date.now(); const q = [{ t:'uintro', dit:[UINTRO[n]] }, ...UPLAN[n](d)].map(x => ({ ...x, bis:1 })), r = D.lumi.reprise, k = r && r.d === d && r.n === n && r.k < q.length ? r.k : 0;
+function ujoue(d, n){ silence(); enLecon = true; debut = Date.now(); const q = [{ t:'uintro', dit:[UINTRO[n]] }, ...uplan(n, d)].map(x => ({ ...x, bis:1 })), r = D.lumi.reprise, k = r && r.d === d && r.n === n && r.k < q.length ? r.k : 0;
   L = { i:0, j:0, def:{ libre:1, retour:lumi }, q, k, vus:[], lumi:{ d, n } }; suite(); }
 const umonde = () => { const c = $('#monde'); if (c) Monde.pose(c, L.lumi.n, L.lumi.d, Math.max(0, L.k - 1), L.q.length - 1); };
 function ucadre(html){ const n = cadre(`<canvas id="monde"></canvas>${html}`); $('.scene').classList.add('ujeu'); if (L.peche) { pmonde(); return n; } umonde(); D.lumi.reprise = { ...L.lumi, k:L.k }; sauver(); return n; }
@@ -263,6 +265,6 @@ Object.assign(JEUX, {
 async function uepelle(w){ const b = $$('.umot .bout'); b.forEach(e => e.classList.remove('vif')); for (let i = 0; i < w.length; i++) { if (b[i]) b[i].classList.add('vif'); const ok = await dis(ditSyl(w[i]), '', .7); if (b[i]) b[i].classList.remove('vif'); if (!ok) return false; } return true; }
 // toutes les phrases du jeu, pour fabriquer la voix (jeux-de-poche-outils/voix_lumi.py)
 function uphrases(){ const S = new Set([...UDEBUT, ...UINTRO, ...UFIN, UTOURFINI, UCHAMPION, 'Finis d\'abord les huit niveaux !', 'Pas encore ! Touche l\'image qui bouge.', 'Où va Lumi maintenant ?', 'Lumi t\'aide. Suis la flèche avec ton doigt.', 'Pour rallumer le château, écris ton prénom !', 'Pour rallumer le château, écris le nom de Lumi !']); for (let n = 2; n < 13; n++) [['pommes', 'Lila'], ['boutons', 'Pompon'], ['carottes', 'Caramel'], ['', '']].forEach(([a, b]) => S.add(udonneTexte(n, a, b))); Object.values(LMOT).forEach(m => S.add(`comme dans ${m} !`));
-  for (let i = 0; i < 400; i++) for (let d = 0; d < 6; d++) UPLAN.forEach(f => f(d).forEach(q => [...(q.dit || []), ...(q.fin || []), ...(q.indice || []), ...(q.voix || []), ...(q.opts || []).map(o => o.dit)].forEach(x => x && x[0] !== '~' && S.add(x)))); return [...S]; }
+  for (let i = 0; i < 400; i++) for (let d = 0; d < 6; d++) UPLAN.forEach((f, n) => [...f(d), ...[0, 1, 2].map(i => unjeu(n, i))].forEach(q => [...(q.dit || []), ...(q.fin || []), ...(q.indice || []), ...(q.voix || []), ...(q.opts || []).map(o => o.dit)].forEach(x => x && x[0] !== '~' && S.add(x)))); return [...S]; }
 
-depart(); chargeClips(); chargeDouce().then(() => chargeDouce('voix-lumi.bin?v=1')).then(() => chargeDouce('voix-peche.bin?v=1')); Oreille.charge();
+depart(); chargeClips(); chargeDouce().then(() => chargeDouce('voix-lumi.bin?v=2')).then(() => chargeDouce('voix-peche.bin?v=1')); Oreille.charge();

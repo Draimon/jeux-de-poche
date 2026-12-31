@@ -49,3 +49,6 @@ Tout est dans `lumi.js`, chargé après app.js (il lance `depart()`). Huit nivea
 - Huit coins (`PLIEUX`, difficulté `PNIV`), six prises par coin (`PESPECES`), poissons en or plus fréquents après une question réussie.
 - Progression dans `D.peche` ; dessins dans `Etang` ; coin ouvert réglable dans Parents.
 - Voix : `node liste_peche.js` puis `voix_peche.py`. Test : `await __peche()` du robot.
+
+## Version 16 : Lumi plus joueur
+`neige.js` : six mini-jeux d'adresse (`Adresse`) : attrape, saute, touche, boules, memoire, frotte. Chaque niveau (`uplan`) enchaîne trois mini-jeux (`UJEUX`) et deux questions tirées de `UPLAN`. On ne perd jamais. Chaque mini-jeu a un joueur automatique (`robot`) pour les tests.
