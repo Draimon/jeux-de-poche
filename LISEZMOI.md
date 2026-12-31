@@ -41,3 +41,11 @@ Tout est dans `lumi.js`, chargé après app.js (il lance `depart()`). Huit nivea
 - Décor animé : `Monde`. Personnages originaux, dessins repris du jeu Lumi du PC.
 - Voix : `voix-lumi.bin`, fabriquée par `node liste_lumi.js` puis `voix_lumi.py` (dossier outils). Augmenter `voix-lumi.bin?v=` à la fin de lumi.js si elle change.
 - Test : `await __lumi()` du robot joue les 48 parties, sans et avec erreurs.
+
+## Version 15 : la pêche
+`peche.js`, chargé avant lumi.js. Trois quarts d'adresse, un quart de questions : Lumi, tout en questions, la lassait vite.
+- Partie (`ppartie`) : six poissons, trois petites questions (une avant les poissons 2, 4 et 6, prises dans `UQ`).
+- Lancer : rester appuyée, lâcher dans le vert. Remonter : taper vite, toucher la couleur de la bulle, ou tirer et lâcher quand le poisson se fâche. On ne perd jamais un poisson.
+- Huit coins (`PLIEUX`, difficulté `PNIV`), six prises par coin (`PESPECES`), poissons en or plus fréquents après une question réussie.
+- Progression dans `D.peche` ; dessins dans `Etang` ; coin ouvert réglable dans Parents.
+- Voix : `node liste_peche.js` puis `voix_peche.py`. Test : `await __peche()` du robot.
