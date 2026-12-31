@@ -58,3 +58,9 @@ Tout est dans `lumi.js`, chargé après app.js (il lance `depart()`). Huit nivea
 - Le village : une journée = quatre quêtes (`BQUETES`), dont une seule avec une question ; les autres sont des trajets et des mini-jeux de `neige.js`. Une saison par journée.
 - La maison : cinq pièces, sept objets cachés à une place différente à chaque partie (`bneuve`), le grenier à éclairer au doigt, le trésor. `bbut()` donne la prochaine chose à faire : c'est elle que montre le doigt 👇. Deux meubles à secret posent une petite question.
 - Voix : `bphrases()` liste les phrases, `voix-pitou.bin` les contient.
+
+## Version 18 : la pêche refaite, vue derrière la canne
+Remplace la pêche de la version 15 (dont la description plus haut n'est plus valable, sauf la liste des coins et des prises). Aucune question ni lecture demandée.
+- Le jeu : toucher un poisson pour lancer, toucher quand ça mord, rester appuyée pour mouliner, lâcher quand le poisson saute. On ne perd jamais ; dans la mare, le poisson ne se débat pas.
+- `Etang.partie(c, lieu, o)` est le moteur (états `S.e` : pret, vise, vol, attend, mord, combat, sort, montre) ; `S.robot(faux)` joue seul pour les tests.
+- Un coin s'ouvre après cinq poissons dans le précédent (`POUVRE`), une canne se gagne tous les quelques poissons (`PSEUILS`). Les prises déjà faites sont gardées.

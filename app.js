@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 17, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 18, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -526,7 +526,6 @@ const JEUX = {
 };
 async function fete(){
   if (L.lumi) return lumiFini();
-  if (L.peche) return pecheFin();
   if (L.pitou) return L.pitou.fin();
   compteTemps(); enLecon = false; const libre = L.def.libre, cle = cleLecon(L.i, L.j), neuf = !libre && !D.faits[cle]; if (!libre) D.faits[cle] = (D.faits[cle] || 0) + 1; sauver(); const c = CADEAUX[(Object.keys(D.faits).length - 1) % CADEAUX.length], n = silence();
   app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => L.def.retour ? L.def.retour() : libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(libre && L.monte ? L.monte : neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
@@ -542,7 +541,7 @@ function parents(){
   <p>Dans chaque jeu, l'appli monte toute seule quand elle réussit. Vous pouvez aussi choisir son niveau.</p>
   ${[['Lettres', LMARCHES, 'lmarche'], ['Écrire', EMARCHES, 'emarche']].map(([t, l, c]) => `<h3>${t} : son niveau</h3><p class="niveaux">${l.map((n, i) => `<button ${i === D[c] ? '' : 'class="clair"'} data-niv="${c}" data-i="${i}">${i === D[c] ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>`).join('')}
   <h3>Lumi : tour ouvert</h3><p>Huit niveaux par tour. Le tour suivant s'ouvre quand elle a fini les huit.</p><p class="niveaux">${UTOURS.map((n, i) => `<button ${i === D.lumi.tour ? '' : 'class="clair"'} data-utour="${i}">${i === D.lumi.tour ? '✅ ' : ''}${i + 1}. ${n} <small>${ucombien(i)}/8</small></button>`).join(' ')}</p>
-  <h3>Pêche : coin ouvert</h3><p>Six prises par coin. Le coin suivant s'ouvre quand elle a les six.</p><p class="niveaux">${PLIEUX.map(([e, n], i) => `<button ${i === PD().lieu ? '' : 'class="clair"'} data-ulieu="${i}">${i === PD().lieu ? '✅ ' : ''}${i + 1}. ${n} <small>${pcombien(i)}/6</small></button>`).join(' ')}</p>
+  <h3>Pêche : coin ouvert</h3><p>Six prises par coin. Le coin suivant s'ouvre après cinq poissons.</p><p class="niveaux">${PLIEUX.map(([e, n], i) => `<button ${i === PD().lieu ? '' : 'class="clair"'} data-ulieu="${i}">${i === PD().lieu ? '✅ ' : ''}${i + 1}. ${n} <small>${pcombien(i)}/6</small></button>`).join(' ')}</p>
   <h3>Micro, les lettres : son niveau</h3><p class="niveaux">${MARCHES.map((n, i) => `<button ${i === D.marche ? '' : 'class="clair"'} data-marche="${i}">${i === D.marche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
   <h3>Compter : son niveau</h3><p class="niveaux">${CMARCHES.map((n, i) => `<button ${i === D.cmarche ? '' : 'class="clair"'} data-cmarche="${i}">${i === D.cmarche ? '✅ ' : ''}${i + 1}. ${n}</button>`).join(' ')}</p>
   <h3>Voix qui parle</h3><p>Touchez ▶️ pour écouter, et le nom pour choisir.</p><div class="ligne"><b id="douce">${D.tel ? '⚪ ' : '✅ '}Douce <small>(conseillée)</small></b><button class="clair" id="essdouce">▶️</button></div>${VOIX.map((v, i) => `<div class="ligne"><b data-voix="${i}">${D.tel && voix === v ? '✅ ' : '⚪ '}${echappe(v.name)}${FEMME.test(v.name) ? ' <small>(femme)</small>' : ''}</b><button class="clair" data-dem="${i}">▶️</button></div>`).join('')}<p><small>Les autres sont les voix de votre téléphone, plus robotiques. La voix douce ne dit pas le prénom.</small></p>
