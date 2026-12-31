@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 16, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 17, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -154,7 +154,7 @@ function premiere(){
   $('#ok').onclick = () => { D.prenom = $('#p').value.trim(); D.essai = D.essai || 'à faire'; sauver(); parents(); };
 }
 // Menu des jeux : pour en ajouter un, une ligne dans JEUX_MENU
-const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Lettres', e:'🔤', c:'#f7b6c8', f:() => lettres() }, { n:'Écrire', e:'✏️', c:'#c9c3f3', f:() => ecrire() }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:() => compter() }, { n:'Micro', e:'🎤', c:'#ffb3a0', f:() => micro() }, { n:'Lumi', e:'❄️', c:'#a8dcf7', f:() => lumi(true) }, { n:'Pêche', e:'🎣', c:'#8fd9c9', f:() => peche(true) }];
+const JEUX_MENU = [{ n:'Lire', e:'📖', c:'#ffcf8a', f:() => accueil(true) }, { n:'Lettres', e:'🔤', c:'#f7b6c8', f:() => lettres() }, { n:'Écrire', e:'✏️', c:'#c9c3f3', f:() => ecrire() }, { n:'Compter', e:'🔢', c:'#a9e6c0', f:() => compter() }, { n:'Micro', e:'🎤', c:'#ffb3a0', f:() => micro() }, { n:'Lumi', e:'❄️', c:'#a8dcf7', f:() => lumi(true) }, { n:'Pêche', e:'🎣', c:'#8fd9c9', f:() => peche(true) }, { n:'Pitou', e:'🐻', c:'#e8c392', f:() => pitou(true) }];
 const empreinte = c => [...c].reduce((a, x) => (a * 131 + x.charCodeAt(0) * 7919) % 1000003, 17);   // le code n'est pas écrit en clair : ce dépôt est public
 function porte(){   // un code à quatre chiffres : le calcul à choix se devinait au hasard
   silence(); let c = '';
@@ -527,6 +527,7 @@ const JEUX = {
 async function fete(){
   if (L.lumi) return lumiFini();
   if (L.peche) return pecheFin();
+  if (L.pitou) return L.pitou.fin();
   compteTemps(); enLecon = false; const libre = L.def.libre, cle = cleLecon(L.i, L.j), neuf = !libre && !D.faits[cle]; if (!libre) D.faits[cle] = (D.faits[cle] || 0) + 1; sauver(); const c = CADEAUX[(Object.keys(D.faits).length - 1) % CADEAUX.length], n = silence();
   app.innerHTML = `<div class="scene">${MASCOTTE}<div class="carte" style="width:60vw;max-width:300px;height:60vw;max-height:300px;font-size:min(38vw,190px);animation:pop .6s">${neuf ? c : '🌟'}</div><button class="gros" style="font-size:44px">🏠</button></div>`; $('.mascotte').classList.add('saute'); $('.gros').onclick = () => L.def.retour ? L.def.retour() : libre ? menu() : accueil(); confettis(['🎉', '⭐', '💛', '🎈', c], 26); [523, 659, 784, 1047].forEach((f, i) => bip(f, .3, i * .14)); await attends(700); if (n === tour) dis(libre && L.monte ? L.monte : neuf ? `Bravo ${D.prenom} ! Tu as gagné un cadeau !` : `Bravo ${D.prenom} !`);
 }

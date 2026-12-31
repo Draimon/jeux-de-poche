@@ -52,3 +52,9 @@ Tout est dans `lumi.js`, chargé après app.js (il lance `depart()`). Huit nivea
 
 ## Version 16 : Lumi plus joueur
 `neige.js` : six mini-jeux d'adresse (`Adresse`) : attrape, saute, touche, boules, memoire, frotte. Chaque niveau (`uplan`) enchaîne trois mini-jeux (`UJEUX`) et deux questions tirées de `UPLAN`. On ne perd jamais. Chaque mini-jeu a un joueur automatique (`robot`) pour les tests.
+
+## Version 17 : Pitou l'ours
+`pitou.js`, repris des deux jeux du PC (le village et la maison). Progression dans `D.pitou`.
+- Le village : une journée = quatre quêtes (`BQUETES`), dont une seule avec une question ; les autres sont des trajets et des mini-jeux de `neige.js`. Une saison par journée.
+- La maison : cinq pièces, sept objets cachés à une place différente à chaque partie (`bneuve`), le grenier à éclairer au doigt, le trésor. `bbut()` donne la prochaine chose à faire : c'est elle que montre le doigt 👇. Deux meubles à secret posent une petite question.
+- Voix : `bphrases()` liste les phrases, `voix-pitou.bin` les contient.
