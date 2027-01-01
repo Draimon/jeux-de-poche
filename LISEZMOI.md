@@ -117,3 +117,7 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Vie : envies et craintes facultatives avec récompenses, goûts et lassitude appris à l'usage, album photo, vieillissement (éteint au départ), détail de la note d'une pièce.
 - Animaux (`ani` sur l'objet) : refuge, caractère, repas, jeu, propreté, dressage et tours, promenade, bain, bêtises, chien qui fait fuir un voleur.
 - Mer (`large`, `fonds`) : jet-ski, kayak, paddle, planche à voile, masque et tuba, dauphins ; à la Plage du Phare ou sur un terrain au bord de l'eau.
+
+## Version 26
+
+- Corrections trouvées par un robot qui appuie au hasard, en portrait et en paysage : perdre son emploi pendant la journée de travail, faire partir quelqu'un en pleine conversation. `depanne` ramène à la maison toute personne dont l'action échoue.
