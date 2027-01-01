@@ -54,6 +54,7 @@
   .de { width:88%; height:88%; } .suite.carte { padding:18px 22px; font-size:min(15vw,9vh); font-weight:bold; } .suite i { font-style:normal; color:#e4572e; } .pile { display:flex; flex-wrap:wrap; justify-content:center; padding:6px; line-height:1.15; text-align:center; word-break:break-all; }
   .deux { display:flex; align-items:center; gap:8px; width:100%; max-width:560px; } .deux .panier { width:auto; min-height:20vh; min-width:0; } .deux > b { color:#fff; font-size:44px; }
   .code { display:flex; gap:18px; } .code i { width:26px; height:26px; border-radius:50%; border:4px solid #fff; } .code i.plein { background:#fff; } .clavier { display:grid; grid-template-columns:repeat(3, min(22vw,11vh)); gap:14px; } .clavier button { height:min(22vw,11vh); border-radius:50%; background:#fff; font-size:32px; font-weight:bold; padding:0; }
+  .duob { display:flex; gap:10px; } .duob button, .scene:has(.menu) .duob button { background:rgba(255,255,255,.92); border-radius:28px; padding:11px 18px; font-size:18px; white-space:nowrap; }
 /*LUMI*/
   #monde { width:calc(100% + 32px); max-width:640px; height:auto; aspect-ratio:390/230; max-height:31vh; object-fit:cover; flex:none; border-radius:0 0 26px 26px; margin:-6px -16px 0; } .scene.ujeu { justify-content:flex-start; gap:min(12px,1.6vh); padding-bottom:8px; } .ujeu > :not(#monde) { margin-top:auto; margin-bottom:auto; }
   .uopts { display:grid; gap:12px; grid-template-columns:repeat(2, 41vw); justify-content:center; } .uopts.n3:not(.long) { grid-template-columns:repeat(3, 28vw); } .uopts .carte { height:min(24vw,12.5vh); font-size:min(15vw,7.5vh); font-weight:bold; line-height:1; padding:0; position:relative; transition:transform .2s, opacity .4s; border-radius:24px; } .uopts.n4 .carte, .uopts.long .carte { height:min(20vw,10vh); } .uopts.long .carte { font-size:min(8vw,4vh); } .uopts.pile .carte { height:min(38vw,19vh); } .uopts.maisons .carte { flex-direction:column; font-size:min(11vw,5.4vh); } .uopts em { font-style:normal; font-size:min(9vw,4.4vh); }
@@ -77,11 +78,11 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="oreille.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="peche.js?v=18"></script>
-<script src="neige.js?v=18"></script>
-<script src="pitou.js?v=18"></script>
-<script src="lumi.js?v=18"></script>
+<script src="oreille.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="peche.js?v=19"></script>
+<script src="neige.js?v=19"></script>
+<script src="pitou.js?v=19"></script>
+<script src="lumi.js?v=19"></script>
 </body>
 </html>

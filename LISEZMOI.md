@@ -64,3 +64,11 @@ Remplace la pêche de la version 15 (dont la description plus haut n'est plus va
 - Le jeu : toucher un poisson pour lancer, toucher quand ça mord, rester appuyée pour mouliner, lâcher quand le poisson saute. On ne perd jamais ; dans la mare, le poisson ne se débat pas.
 - `Etang.partie(c, lieu, o)` est le moteur (états `S.e` : pret, vise, vol, attend, mord, combat, sort, montre) ; `S.robot(faux)` joue seul pour les tests.
 - Un coin s'ouvre après cinq poissons dans le précédent (`POUVRE`), une canne se gagne tous les quelques poissons (`PSEUILS`). Les prises déjà faites sont gardées.
+
+## Version 19 : le Bâtisseur (jeu pour adulte)
+Bouton « Bâtisseur » du menu, derrière le même code que Parents (`porte(suite, titre)`). `batisseur-meubles.js` et `batisseur.js` ne sont chargés qu'à l'ouverture.
+- Terrain, murs, portes et fenêtres, toits, quatre niveaux, 171 meubles et plantes, piscine, jour / soir / nuit, photo, visite à pied. Budget illimité : la somme affichée n'est que la valeur de la maison.
+- Moteur 3D fait main en WebGL2, sans bibliothèque. Formes dans `Geo`, motifs des matières dans `FS` (un numéro par motif), murs coupés devant la caméra dans `VS`.
+- Une maison `H` : `lv[n].f` (sols), `lv[n].w` (murs, clé `x,z,o`), `o` (objets), `r` (toits). `H.auto` : le toit automatique se refait tout seul tant qu'aucun toit n'est retouché à la main.
+- Ajouter un meuble : une ligne `a(...)` dans `batisseur-meubles.js`. Ne jamais changer un identifiant existant (les maisons enregistrées s'en servent).
+- Maisons gardées dans le téléphone (`batisseur` et `bat-…` dans localStorage) ; elles ne sont pas dans la copie de la page Parents.
