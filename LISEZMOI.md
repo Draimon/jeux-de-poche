@@ -126,3 +126,11 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 
 - Sauvegarde en ligne allumée (`SERVICE` dans `batisseur-ligne.js`) : toutes les 2 min si la partie a changé, et en quittant l'application, après la sauvegarde locale. Sans réseau, le jeu continue et réessaie. Un conflit entre deux téléphones est annoncé en pleine partie.
 - Le code du service n'est pas dans ce dépôt. Sur `localhost`, le jeu vise `http://localhost:8773` ; ajouter `?hors` pour jouer sans service.
+
+## Version 28
+
+- Terrains agrandis (`LOTS` : `w`, `d` ; `v` garde l'ancienne taille, utilisée par les lieux de la ville). Une maison existante garde sa taille tant qu'on ne touche pas à Construire › Terrain : `grandLot` passe à la nouvelle taille, `changeLot(fond, rue, gauche, droite)` ajoute ou retire des mètres, de 12 à 64 m de côté.
+- Ajouter au fond ou à gauche décale tout : murs, sols, objets, toits, bassins, famille. Tout nouvel élément enregistré avec des coordonnées doit être ajouté à `changeLot` et à `occupe` (maison) ou à `decale` (vie). `H.ox`, `H.oz` : décalage total, lu par « annuler ».
+- En construction : bande orange et blanche autour du terrain (`geoBord`), extérieur assombri (`uLot`), quadrillage de 1 m avec un trait fort tous les 5 m, aussi aux étages (`planM`, motif 90). Bouton ▦ pour le cacher ; caché d'office dans Revêtements.
+- 216 revêtements (100 murs, 92 sols, 24 toits) rangés par rayon (`rayons`). Une maison garde « motif_couleur » : ne jamais changer le numéro d'un motif.
+- Motifs 39 à 86 : préparés en arrière-plan à l'ouverture (`prepare`, `bascule`) ; en attendant, ils s'affichent unis. Dans ces motifs, utiliser `lj` (largeur de pixel donnée) plutôt que `li`.
