@@ -109,3 +109,11 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Visiteurs : `raton`, `clown` (portrait `tabclown`), `noel` (sapin + cheminée). Rhume : `enrhume`, soigné par le repos ou l'armoire à pharmacie.
 - Imprévus à choix : `CARTES` (téléphone) et `BOULOT` (retour du travail). `question` arrête le temps jusqu'à la réponse.
 - En ville : `commande` (serveur, dîner à deux). Action réservée aux sorties : `ville:1`.
+
+## Version 25
+
+- Bouton « Jeux parents » au menu ; le jeu s'appelle « Les Similis ».
+- `batisseur-ligne.js` : parties nommées, chacune avec sa liste de maisons (`batpart`, puis `batisseur@<id>`). Les maisons d'avant la version 25 deviennent « Ancienne partie ». La copie en ligne (toutes les 2 min et en quittant l'application, code de 16 caractères, conflit entre deux téléphones) est écrite et testée, mais éteinte tant que `SERVICE` est vide.
+- Vie : envies et craintes facultatives avec récompenses, goûts et lassitude appris à l'usage, album photo, vieillissement (éteint au départ), détail de la note d'une pièce.
+- Animaux (`ani` sur l'objet) : refuge, caractère, repas, jeu, propreté, dressage et tours, promenade, bain, bêtises, chien qui fait fuir un voleur.
+- Mer (`large`, `fonds`) : jet-ski, kayak, paddle, planche à voile, masque et tuba, dauphins ; à la Plage du Phare ou sur un terrain au bord de l'eau.
