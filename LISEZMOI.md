@@ -94,3 +94,9 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Un mur qui borde une pièce se déplace en tirant ce côté de la pièce (`versPiece`). `bougePiece` déplace une pièce avec murs, meubles et toit.
 - Après toute retouche des murs : `finMurs(l)`, qui répare les ouvertures coupées (`reparOuv`), décroche les objets sans mur et refait le toit.
 - Toit choisi : quatre boules (`boulesToit`) pour tirer ses bords. Le prix s'affiche pendant le geste (`signe`).
+
+## Version 23 : murs en biais, sons et personnages
+- Murs et clôtures à 45° : rangés à part dans `H.lv[l].d['x,z,o']` (o = 2 ou 3, un seul par case). Une case traversée a deux moitiés (0 au nord, 1 au sud) : `inonde`, `piece(...).demi`, `dedM`, `dedB`, `cotesDed`. `tousW(l)` donne les murs droits et en biais ensemble ; `kS` et `lgO` servent aux portes et fenêtres.
+- Pièce à angles coupés (`coinsDe`) : pour la retoucher on remet les angles droits (`remplitAngles`), on déforme, on recoupe (`recoupe`). Mode « Couper un angle » dans le panneau d'une pièce. Une cloison en biais entre deux pièces se déplace seule, pas avec la pièce. Le toit couvre l'angle coupé.
+- `batisseur-son.js` (`BatSon`) : tout est calculé dans le téléphone, aucun fichier son. Musiques originales composées par des règles (construction, meubles, carte, vie, 5 radios), moments forts, langue inventée (`LEX`, `HUM`), bruitages et ambiances. Réglages dans `batson` (bouton 🎵). `BatSon._.mesure` rend un son hors ligne pour le contrôler.
+- Personnages : corps en anneaux (`tube`), visage modelé, clignement, bouche qui bouge quand il parle (`parleA`). Cristal au-dessus de la tête : couleur continue selon l'humeur (`teinteH`).
