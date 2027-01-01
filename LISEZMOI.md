@@ -100,3 +100,12 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Pièce à angles coupés (`coinsDe`) : pour la retoucher on remet les angles droits (`remplitAngles`), on déforme, on recoupe (`recoupe`). Mode « Couper un angle » dans le panneau d'une pièce. Une cloison en biais entre deux pièces se déplace seule, pas avec la pièce. Le toit couvre l'angle coupé.
 - `batisseur-son.js` (`BatSon`) : tout est calculé dans le téléphone, aucun fichier son. Musiques originales composées par des règles (construction, meubles, carte, vie, 5 radios), moments forts, langue inventée (`LEX`, `HUM`), bruitages et ambiances. Réglages dans `batson` (bouton 🎵). `BatSon._.mesure` rend un son hors ligne pour le contrôler.
 - Personnages : corps en anneaux (`tube`), visage modelé, clignement, bouche qui bouge quand il parle (`parleA`). Cristal au-dessus de la tête : couleur continue selon l'humeur (`teinteH`).
+
+## Version 24 : goûts, imprévus, visiteurs et accidents
+- Goûts : douze sujets (`SUJETS`, note de 0 à 10 dans `p.go`, tirée de l'identifiant). « Discuter » et « Parler de ses passions » comparent les goûts ; un sujet qui déplaît s'affiche barré (`s.bu.x`).
+- Jauge bleue au-dessus de la tête pendant qu'un talent progresse (`s.app`) ; flèches à côté des besoins (`fleches`).
+- `reclame` : besoin au plus bas et rien pour le combler (ou autonomie coupée) → la personne fait signe au joueur et dit ce qui manque.
+- Accidents graves (`grave()`) : actifs d'office en « Vraie vie », coupés en budget illimité, réglage dans ⚙️. Faim, noyade, décharge, incendie → `peril` (la Faucheuse, pierre-feuille-ciseaux) → `meurt` (tombe `o.nom`, `v.morts`) → `fantome` la nuit. Jamais les enfants. Depuis un geste en cours, poser `s.danger` : ne pas appeler `peril` directement.
+- Visiteurs : `raton`, `clown` (portrait `tabclown`), `noel` (sapin + cheminée). Rhume : `enrhume`, soigné par le repos ou l'armoire à pharmacie.
+- Imprévus à choix : `CARTES` (téléphone) et `BOULOT` (retour du travail). `question` arrête le temps jusqu'à la réponse.
+- En ville : `commande` (serveur, dîner à deux). Action réservée aux sorties : `ville:1`.
