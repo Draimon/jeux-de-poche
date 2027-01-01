@@ -80,3 +80,11 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Caméra : vue classique (de biais, quarts de tour, `iso`) ou libre, gardée dans `batcam`. Le catalogue se range par pièce ou par fonction, avec les notes calculées par `notes(id)`.
 - La famille est dans `H.vie` ; annuler une construction ne la fait pas reculer. « Vraie vie » : ce qu'on pose se paie, ce qu'on enlève se revend (`paie`).
 - Après l'ajout d'une maison ou d'un lieu : vérifier que chaque meuble est atteignable (`abords` puis `chemin`).
+
+## Version 21 : deux modes, piscines libres, routes et voisins
+- Vivre et Construire sont deux modes séparés (`versMode`) ; en construction le temps est toujours arrêté. Un outil se relâche après usage, sauf avec « Répéter » (`encore`).
+- Pièces, piscines et terrasses se retouchent (`zone`, `zmode`, `appliqueZone`). Bassins arrondis : cases dans `H.pr`, contour par `champ`/`eaux()` ; toujours tester l'eau avec `eauA(x, z)`, jamais par la case seule.
+- `batisseur-objets.js`, chargé avant les meubles : second catalogue (`BatObjets`), ses actions (`BatGestes`, `F` = geste spécial défini dans SPE de la vie) et ses sièges (`BatSieges`). Options : `bord` (au bord du bassin), `flot` (sur l'eau), `vif` (bête qui se promène), `auto` (se conduit).
+- Carte : `RUES`, `AVENUES`, `BOUTS`, `MERS` forment le réseau ; `trajet` cherche la route, `voyage` l'anime (voiture, taxi, bac ou bateau). Déplacer une parcelle est sans risque, changer son identifiant ne l'est pas.
+- `HABITES` : familles fixes (identifiants `h..0`, `h..1`), ajoutées à chaque maison par `habitants()`. Chez elles, elles portent `chezlui` et ne repartent pas.
+- Voiture de la maison : `sortAuto`/`rentreAuto`, marque `o.parti` pendant le trajet. Garage : outil pièce avec `k:'garage'` (`finGarage`).

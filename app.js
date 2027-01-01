@@ -1,7 +1,7 @@
 // Jeux de poche : tous les jeux de l'iPhone à la même adresse (accueil = menu). Premier jeu : Lire, dès 4 ans. Aucun échec possible, aucune consigne à lire.
 // RIEN DE PERSONNEL DANS CE DÉPÔT : prénom, progression et voix enregistrées restent dans le téléphone (localStorage + IndexedDB).
 'use strict';
-const VERSION = 20, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
+const VERSION = 21, app = document.getElementById('app'), $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Appli installée sur un iPhone à encoche : marge du haut garantie, même si iOS annonce 0 (sinon les boutons passent sous la barre d'état)
 const POSE = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 if (POSE && Math.max(screen.width, screen.height) >= 812) document.documentElement.style.setProperty('--haut', '62px');
@@ -166,7 +166,7 @@ function porte(suite = parents, titre = 'Pour les parents'){   // un code à qua
 async function batisseur(){
   silence(); app.innerHTML = '<div class="scene"><div class="titre" style="flex:none">Chargement…</div></div>'; const n = tour;
   const charge = f => new Promise((ok, non) => { const s = document.createElement('script'); s.src = f + '?v=' + VERSION; s.onload = ok; s.onerror = () => { s.remove(); non(); }; document.head.append(s); });
-  try { if (!window.BatMeubles) await charge('batisseur-meubles.js'); if (!window.BatVie) await charge('batisseur-vie.js'); if (!window.BatVille) await charge('batisseur-ville.js'); if (!window.Batisseur) await charge('batisseur.js'); if (n === tour) window.Batisseur.ouvre(() => menu()); } catch(_) { alert('Pas de réseau, réessayez.'); menu(); }
+  try { if (!window.BatObjets) await charge('batisseur-objets.js'); if (!window.BatMeubles) await charge('batisseur-meubles.js'); if (!window.BatVie) await charge('batisseur-vie.js'); if (!window.BatVille) await charge('batisseur-ville.js'); if (!window.Batisseur) await charge('batisseur.js'); if (n === tour) window.Batisseur.ouvre(() => menu()); } catch(_) { alert('Pas de réseau, réessayez.'); menu(); }
 }
 async function miseAJour(demande){   // seule au menu ; avec le bouton, dit toujours le résultat
   const b = () => $('#maj'); if (demande && b()) b().textContent = 'Je cherche…';
