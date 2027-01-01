@@ -88,3 +88,9 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 - Carte : `RUES`, `AVENUES`, `BOUTS`, `MERS` forment le réseau ; `trajet` cherche la route, `voyage` l'anime (voiture, taxi, bac ou bateau). Déplacer une parcelle est sans risque, changer son identifiant ne l'est pas.
 - `HABITES` : familles fixes (identifiants `h..0`, `h..1`), ajoutées à chaque maison par `habitants()`. Chez elles, elles portent `chezlui` et ne repartent pas.
 - Voiture de la maison : `sortAuto`/`rentreAuto`, marque `o.parti` pendant le trajet. Garage : outil pièce avec `k:'garage'` (`finGarage`).
+
+## Version 22 : tout ce qui est construit se reprend
+- `zone` porte aussi un mur ou une clôture (`t:'trace'` : sens `o`, ligne `c`, de `a` à `b`) et une porte ou une fenêtre (`t:'ouv'`). Dessin `dessineTrace`, calcul `planTrace` (sans rien modifier), application `appliqueTrace`.
+- Un mur qui borde une pièce se déplace en tirant ce côté de la pièce (`versPiece`). `bougePiece` déplace une pièce avec murs, meubles et toit.
+- Après toute retouche des murs : `finMurs(l)`, qui répare les ouvertures coupées (`reparOuv`), décroche les objets sans mur et refait le toit.
+- Toit choisi : quatre boules (`boulesToit`) pour tirer ses bords. Le prix s'affiche pendant le geste (`signe`).
