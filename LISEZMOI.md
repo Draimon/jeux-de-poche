@@ -121,3 +121,8 @@ Dessins, noms et sons sont originaux : ne jamais reprendre ceux d'un jeu existan
 ## Version 26
 
 - Corrections trouvées par un robot qui appuie au hasard, en portrait et en paysage : perdre son emploi pendant la journée de travail, faire partir quelqu'un en pleine conversation. `depanne` ramène à la maison toute personne dont l'action échoue.
+
+## Version 27
+
+- Sauvegarde en ligne allumée (`SERVICE` dans `batisseur-ligne.js`) : toutes les 2 min si la partie a changé, et en quittant l'application, après la sauvegarde locale. Sans réseau, le jeu continue et réessaie. Un conflit entre deux téléphones est annoncé en pleine partie.
+- Le code du service n'est pas dans ce dépôt. Sur `localhost`, le jeu vise `http://localhost:8773` ; ajouter `?hors` pour jouer sans service.
